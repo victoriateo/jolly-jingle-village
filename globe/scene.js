@@ -82,6 +82,7 @@ window.GlobeScene = function (canvas, on) {
     for (const [tips, L] of kinds) { const gm = new T.MeshStandardMaterial({ map: foil(tips), metalness: .7, roughness: .34, envMap: env, envMapIntensity: 1.7, emissive: '#7a4a10', emissiveIntensity: .55, transparent: true, depthWrite: false }), lm = new T.MeshBasicMaterial({ map: lip(tips), transparent: true, depthWrite: false });
       for (const [m, o] of [[lm, .012], [gm, .016]]) { const q = new T.InstancedMesh(quad, m, L.length); d.rotation.order = 'YXZ'; L.forEach(([a, y, z], i) => { const R0 = 5.285 + (-1.4 - y) * .2 + o + z * z * .012; d.position.set(Math.sin(a) * R0, y, Math.cos(a) * R0); d.rotation.set(-.21, a, 0); d.scale.setScalar(z); d.updateMatrix(); q.setMatrixAt(i, d.matrix); }); q.renderOrder = o > .013 ? 3 : 2; globe.add(q); } } }
   // ---------- Houses ----------
+  const PANE = '#293f5a', DRAPE = '#304866'; // unlit glass: under the moon this reads as #192D50, the drapes a shade lighter
   const S = 200, parts = {}, puffs = [];
   const outline = { // Gable silhouettes, from left eave to right eave
     tri: (w, h, g) => [[-w / 2, h], [0, h + g], [w / 2, h]],
@@ -96,16 +97,16 @@ window.GlobeScene = function (canvas, on) {
     const garland = (x0, x1, y, sag = 0) => { const n = Math.ceil((x1 - x0) * 34); for (let i = 0; i <= n; i++) { const t = i / n, x = X(x0 + (x1 - x0) * t), yy = Y(y - sag * 4 * t * (1 - t)); g.fillStyle = ['#1e5b3f', '#2f7a54', '#17452f'][i % 3]; g.beginPath(); g.ellipse(x, yy + rr(-4, 4), 10, 6, rr(-1, 1), 0, 7); g.fill(); if (i % 5 === 2) { g.fillStyle = '#d3262c'; g.beginPath(); g.arc(x, yy + rr(-3, 5), 4.6, 0, 7); g.fill(); } if (i % 5 === 0) both((c, k) => { c.fillStyle = '#ffd98a'; c.beginPath(); c.arc(x, yy + rr(-5, 3), 3.2, 0, 7); c.fill(); }); } };
     const pane = (x, y, w, h, arch) => { // x centre, y sill
       const path = (c, m) => { c.beginPath(); if (arch) { c.moveTo(X(x - w / 2) - m, Y(y) + m); c.lineTo(X(x - w / 2) - m, Y(y + h - w / 2)); c.arc(X(x), Y(y + h - w / 2), w / 2 * S + m, Math.PI, 0); c.lineTo(X(x + w / 2) + m, Y(y) + m); c.closePath(); } else c.rect(X(x - w / 2) - m, Y(y + h) - m, w * S + 2 * m, h * S + 2 * m); };
-      g.fillStyle = '#fff6e6'; path(g, 9); g.fill(); g.fillStyle = '#33476b'; path(g, 0); g.fill();
+      g.fillStyle = '#fff6e6'; path(g, 9); g.fill(); g.fillStyle = PANE; path(g, 0); g.fill();
       const d = e.createLinearGradient(0, Y(y + h), 0, Y(y)); d.addColorStop(0, '#ffb63f'); d.addColorStop(.55, '#ffd774'); d.addColorStop(1, '#ff9a2c'); e.fillStyle = d; path(e, 0); e.fill(); };
     const win = (x, y, w, h, shut) => {
       if (shut) for (const s of [-1, 1]) { const sx = x + s * (w / 2 + .13); g.fillStyle = shut; g.fillRect(X(sx - .075), Y(y + h), .15 * S, h * S); g.strokeStyle = 'rgba(0,0,0,.25)'; g.lineWidth = 2; for (let i = 1; i < 8; i++) { g.beginPath(); g.moveTo(X(sx - .06), Y(y + h * i / 8)); g.lineTo(X(sx + .06), Y(y + h * i / 8)); g.stroke(); } }
       pane(x, y, w, h);
-      both(c => { c.fillStyle = c === g ? '#1f3a35' : '#8a4a10'; c.beginPath(); c.moveTo(X(x), Y(y + h * .52)); c.lineTo(X(x - w * .2), Y(y)); c.lineTo(X(x + w * .2), Y(y)); c.fill(); });
+      both(c => { c.fillStyle = c === g ? DRAPE : '#8a4a10'; c.beginPath(); c.moveTo(X(x), Y(y + h * .52)); c.lineTo(X(x - w * .2), Y(y)); c.lineTo(X(x + w * .2), Y(y)); c.fill(); });
       both((c, k) => { c.strokeStyle = k ? '#2a1400' : '#fff6e6'; c.lineWidth = 6; c.beginPath(); c.moveTo(X(x), Y(y)); c.lineTo(X(x), Y(y + h)); c.moveTo(X(x - w / 2), Y(y + h * .6)); c.lineTo(X(x + w / 2), Y(y + h * .6)); c.stroke(); });
       g.fillStyle = '#fff'; g.beginPath(); g.ellipse(X(x), Y(y + h) - 9, w * .58 * S, 9, 0, Math.PI, 0); g.fill(); garland(x - w / 2 - .04, x + w / 2 + .04, y - .04); };
     (o.wins || []).forEach(w => win(...w));
-    if (o.round) { const [x, y, r] = o.round; both((c, k) => { c.fillStyle = k ? '#ffc75a' : '#33476b'; c.beginPath(); c.arc(X(x), Y(y), r * S, 0, 7); c.fill(); c.strokeStyle = k ? '#2a1400' : '#fff6e6'; c.lineWidth = 6; c.beginPath(); c.moveTo(X(x - r), Y(y)); c.lineTo(X(x + r), Y(y)); c.moveTo(X(x), Y(y - r)); c.lineTo(X(x), Y(y + r)); c.stroke(); }); g.lineWidth = 9; g.beginPath(); g.arc(X(x), Y(y), r * S, 0, 7); g.stroke(); }
+    if (o.round) { const [x, y, r] = o.round; both((c, k) => { c.fillStyle = k ? '#ffc75a' : PANE; c.beginPath(); c.arc(X(x), Y(y), r * S, 0, 7); c.fill(); c.strokeStyle = k ? '#2a1400' : '#fff6e6'; c.lineWidth = 6; c.beginPath(); c.moveTo(X(x - r), Y(y)); c.lineTo(X(x + r), Y(y)); c.moveTo(X(x), Y(y - r)); c.lineTo(X(x), Y(y + r)); c.stroke(); }); g.lineWidth = 9; g.beginPath(); g.arc(X(x), Y(y), r * S, 0, 7); g.stroke(); }
     if (o.door) { const [x, c] = o.door, w = .42, h = .86; pane(x, 0, w, h, 1); g.fillStyle = c; g.beginPath(); g.moveTo(X(x - w / 2), Y(0)); g.lineTo(X(x - w / 2), Y(h - w / 2)); g.arc(X(x), Y(h - w / 2), w / 2 * S, Math.PI, 0); g.lineTo(X(x + w / 2), Y(0)); g.fill();
       e.fillStyle = '#000'; e.fillRect(X(x - w / 2) - 2, Y(h - w / 2), w * S + 4, h * S); g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = 3; g.beginPath(); g.moveTo(X(x), Y(0)); g.lineTo(X(x), Y(h - w / 2)); g.stroke();
       for (let i = 0; i < 16; i++) { const a = i / 16 * 6.28; g.fillStyle = i % 4 ? '#3c8a5e' : '#e03a3a'; g.beginPath(); g.arc(X(x) + Math.cos(a) * 17, Y(.5) + Math.sin(a) * 17, i % 4 ? 7 : 5, 0, 7); g.fill(); } g.fillStyle = '#d3262c'; g.fillRect(X(x) - 6, Y(.5) + 13, 12, 13); }
@@ -149,6 +150,9 @@ window.GlobeScene = function (canvas, on) {
   // Piano: each window is a key.
   const keyT = tex(cv(64, 64, g => { const r = g.createRadialGradient(32, 32, 4, 32, 32, 32); r.addColorStop(0, '#fff'); r.addColorStop(.6, '#ffd98a'); r.addColorStop(1, '#000'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); }));
   const keys = [[.55, .55], [-.5, 1.57], [.5, 1.57], [-.45, 2.41], [.45, 2.41], [0, 3.12]].map(([x, y]) => { const m = mesh(new T.PlaneGeometry(.66, .78), new T.MeshBasicMaterial({ map: keyT, transparent: true, opacity: 0, blending: T.AdditiveBlending, depthWrite: false }), x, y, .03, parts.piano.body, false); return m; });
+  // A thread of gold round the Piano house, for the very first invitation
+  let call = 0; const thread = (() => { const P = parts.piano, k = .1, path = new T.CurvePath(), p = [[-P.w / 2 - k, .02], [-P.w / 2 - k, P.h - .1], [0, P.H + .2], [P.w / 2 + k, P.h - .1], [P.w / 2 + k, .02]].map(([x, y]) => new T.Vector3(x, y, .2)); for (let i = 1; i < p.length; i++) path.add(new T.LineCurve3(p[i - 1], p[i]));
+    const G = new T.Group(); for (const [r, o] of [[.04, 1], [.12, .24]]) { const m = mesh(new T.TubeGeometry(path, 120, r, 8), new T.MeshBasicMaterial({ color: '#ffc53d', transparent: true, opacity: 0, depthWrite: false }), 0, 0, 0, G, false); m.full = o; } G.visible = false; P.body.add(G); return G; })();
   // Vibraphone: a string of coloured bulbs along the stepped gable.
   const bulbs = []; { const P = parts.vibes, c = ['#ff5a4d', '#ffd45e', '#58d68d', '#63b8ff']; for (let i = 0; i < 4; i++) for (const s of [-1, 1]) for (let k = 0; k < 2; k++) { const x = s * (-P.w / 2 + (i + .3 + k * .5) * P.w * .125), y = P.h + 1.3 * (i + 1) / 4 - .1, m = mesh(ball, new T.MeshBasicMaterial({ color: c[bulbs.length % 4] }), x, y, .06, P.body, false), gw = glow(c[bulbs.length % 4], .5, 0); m.scale.setScalar(.038); gw.position.set(x, y, .1); P.body.add(gw); bulbs.push({ m, gw, x, v: 0 }); } bulbs.sort((a, b) => a.x - b.x); }
 
@@ -337,18 +341,23 @@ window.GlobeScene = function (canvas, on) {
   function weather(dt, t) { const s = storm; storm = Math.max(0, storm - dt / 7);
     for (let i = 0; i < NF; i++) { const k = i * 3; let x = fp[k], y = fp[k + 1], z = fp[k + 2], tx = .13 * Math.sin(t * .7 + i), ty = -.42 * fs[i], tz = .13 * Math.cos(t * .6 + i * 1.7);
       if (s > 0) { const w = s * s * (3 - 2 * s); tx += w * (-z * 1.3 - x * .3 + 2.4 * Math.sin(t * 2.3 + i * .37 + y)); tz += w * (x * 1.3 - z * .3 + 2.4 * Math.cos(t * 2.1 + i * .53 + y)); ty += w * (.5 - (y - CY) * .35 + 3 * Math.sin(t * 1.7 + i * 1.31 + x)); }
+      if (full > .02) { tx += full * .34 * Math.sin(t * .9 + y * 1.3 + i); tz += full * .34 * Math.cos(t * .8 + y * 1.1 + i); ty *= 1 - full * .3; } // the finale: flakes waltz down
       const e = Math.min(1, dt * 3.5); fv[k] += (tx - fv[k]) * e; fv[k + 1] += (ty - fv[k + 1]) * e; fv[k + 2] += (tz - fv[k + 2]) * e; x += fv[k] * dt; y += fv[k + 1] * dt; z += fv[k + 2] * dt;
       const d = Math.hypot(x, y - CY, z); if (d > 5.78) { const q = 5.78 / d; x *= q; z *= q; y = CY + (y - CY) * q; }
       fp[k] = x; fp[k + 1] = y; fp[k + 2] = z; if (y < .03) { if (s > .25) { fp[k + 1] = .05; fv[k + 1] = rr(1, 4) * s; } else drop(i); } }
-    flakes.material.size = .16 + .17 * Math.min(1, storm * 2); fg.attributes.position.needsUpdate = true; }
+    flakes.material.size = .16 + .17 * Math.min(1, storm * 2) + .045 * full; flakes.material.color.setRGB(1, 1 - .05 * full, 1 - .2 * full); fg.attributes.position.needsUpdate = true; }
 
   // ---------- Floating notes and snow puffs ----------
   const noteT = ['♪', '♫'].map(ch => tex(cv(128, 128, g => { g.font = '700 104px Georgia, "Apple Symbols", "Segoe UI Symbol", serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 9; g.lineJoin = 'round'; g.strokeStyle = '#9a5a08'; g.strokeText(ch, 64, 66); g.fillStyle = '#ffd762'; g.fillText(ch, 64, 66); })));
-  const pool = Array.from({ length: 48 }, () => { const s = new T.Sprite(new T.SpriteMaterial({ map: noteT[0], transparent: true, depthWrite: false })); s.visible = false; s.life = 0; town.add(s); return s; }); let pi = 0;
-  const spawn = (kind, pos, o) => { const s = pool[pi++ % pool.length]; s.material.map = kind === 'puff' ? flakeT : noteT[rand() * 2 | 0]; s.material.color.set(o.color || '#fff'); s.position.copy(pos); Object.assign(s, { kind, life: o.life, max: o.life, sz: o.size, vx: o.vx, vy: o.vy, vz: o.vz, ph: rand() * 6 }); s.visible = true; };
+  const sparkT = tex(cv(64, 64, g => { const d = g.createRadialGradient(32, 32, 0, 32, 32, 30); d.addColorStop(0, 'rgba(255,240,196,.9)'); d.addColorStop(.25, 'rgba(255,214,120,.3)'); d.addColorStop(1, 'rgba(255,200,90,0)'); g.fillStyle = d; g.fillRect(0, 0, 64, 64); g.fillStyle = '#ffe9b0'; g.beginPath(); for (let i = 0; i < 8; i++) { const q = i % 2 ? 4 : 30; g.lineTo(32 + Math.sin(i * .7854) * q, 32 - Math.cos(i * .7854) * q); } g.fill(); }));
+  const pool = Array.from({ length: 110 }, () => { const s = new T.Sprite(new T.SpriteMaterial({ map: noteT[0], transparent: true, depthWrite: false })); s.visible = false; s.life = 0; town.add(s); return s; }); let pi = 0;
+  const spawn = (kind, pos, o) => { const s = pool[pi++ % pool.length]; s.material.map = kind === 'puff' ? flakeT : kind === 'spark' ? sparkT : noteT[rand() * 2 | 0]; s.material.color.set(o.color || '#fff'); s.position.copy(pos); Object.assign(s, { kind, life: o.life, max: o.life, sz: o.size, vx: o.vx, vy: o.vy, vz: o.vz, ph: rand() * 6 }); s.visible = true; };
 
   // ---------- What each part does when it plays a note ----------
   const v3 = new T.Vector3();
+  // A house waking up: a breath of gold dust and a few notes. The finale: gold all around the glass.
+  let shower = 0, owed = 0; const greet = P => { if (calm) return; for (let i = 0; i < 9; i++) { v3.set(rr(-.85, .85), rr(.7, P.H), .45); P.G.localToWorld(v3); town.worldToLocal(v3); spawn(i < 4 ? 'note' : 'spark', v3, { life: rr(1.3, 2.7), size: i < 4 ? rr(.4, .55) : rr(.24, .62), vx: rr(-.35, .35), vy: rr(.35, .95), vz: rr(.1, .5) }); } };
+  const rain = dt => { if (shower <= 0) return; shower -= dt; owed += dt * 17; while (owed > 1) { owed--; const a = rr(-.25, 3.39), q = rr(6.12, 7.1); v3.set(Math.cos(a) * q, CY + Math.sin(a) * q, rr(-.5, 2)); town.worldToLocal(v3); spawn('spark', v3, { life: rr(1.2, 2.4), size: rr(.2, .62), vx: 0, vy: rr(-.28, .12), vz: 0 }); } };
   const act = {
     drums(P, n) { P.vh = n[2] ? 2.3 : 1.35; P.vq = n[2] ? -1.7 : -.9; if (n[2]) for (let i = 0; i < 4; i++) { const s = i % 2 ? 1 : -1; v3.set(s * rr(.2, .8), P.h + .5, rr(-.6, .2)); P.G.localToWorld(v3); town.worldToLocal(v3); spawn('puff', v3, { life: .8, size: .2, vx: s * rr(.2, .5), vy: rr(1, 1.7), vz: rr(0, .4) }); } },
     sax(P, n) { v3.copy(P.top); P.G.localToWorld(v3); town.worldToLocal(v3); spawn('note', v3, { life: 2.6, size: .4 + n[1] * .07, vx: rr(-.2, .2), vy: .62, vz: .25 }); P.vq = 1.1 + n[1] * .25; P.vt = (P.side *= -1) * .5; },
@@ -383,10 +392,10 @@ window.GlobeScene = function (canvas, on) {
     const pp = pitch * (1 - z * .45); cam.position.set(0, ty * z + (1 - z) * 2.3 + Math.sin(pp) * dist, Math.cos(pp) * dist); cam.lookAt(0, (1 - z) * 2.3 + z * 1.75, 0); cam.setViewOffset(W, H, 0, (inset.bottom - inset.top) / 2 * (1 - z * .3), W, H);
     town.rotation.y = yaw + (calm ? 0 : Math.sin(t * .22) * .05); glass.material.uniforms.k.value = 1 - z * .8;
     wob = Math.max(0, wob - dt / 1.1); const q = calm ? 0 : wob * wob; globe.rotation.z = Math.sin(t * 27) * .055 * q; globe.position.x = Math.sin(t * 31) * .28 * q; globe.position.y = Math.abs(Math.sin(t * 23)) * .22 * q;
-    weather(dt, t);
+    weather(dt, t); rain(dt); if (thread.visible = call > .01) thread.children.forEach(m => { m.material.opacity = m.full * call; });
     const count = Object.values(parts).filter(p => p.on).length; full += ((count === 6 ? 1 : 0) - full) * Math.min(1, dt * 1.8); dance += ((count === 6 ? 1 : 0) - dance) * Math.min(1, dt * .9);
     for (const name in parts) { const P = parts[name]; P.lvl += ((P.on ? 1 : 0) - P.lvl) * Math.min(1, dt * (P.on ? 7 : 2.4)); P.hov += ((hover === name || P.focus ? 1 : 0) - P.hov) * Math.min(1, dt * 12);
-      const L = P.lvl; P.mat.emissiveIntensity = .13 + L * (name === 'piano' ? .55 : .78) + P.hov * .28; P.halo.material.opacity = L * .15 + P.hov * .07; P.spill.material.opacity = L * .34;
+      const L = P.lvl; P.mat.emissiveIntensity = L * (name === 'piano' ? .68 : .91); P.halo.material.opacity = L * .15 + P.hov * .13 + (name === 'piano' ? call * .2 : 0); P.spill.material.opacity = L * .34;
       if (!calm) { // Springs run in small fixed steps, so slow frames never fling a roof.
         for (let left = Math.min(real, .6); left > 0; left -= .012) { const d = Math.min(left, .012); P.vq += (-P.sq * 260 - P.vq * 13) * d; P.sq += P.vq * d; P.vt += (-P.tilt * 60 - P.vt * 5) * d; P.tilt += P.vt * d; P.vh -= 15 * d; P.hop += P.vh * d; if (P.hop < 0) { P.hop = 0; P.vh = 0; } } P.cap.position.y = P.hop;
         const s = clamp(P.sq, -.12, .12) + P.hov * .025; P.body.scale.set(1 - s * .5, 1 + s, 1 - s * .5); P.body.rotation.z = clamp(P.tilt, -.12, .12); } }
@@ -394,14 +403,14 @@ window.GlobeScene = function (canvas, on) {
     for (const k of keys) { k.v = (k.v || 0) * Math.exp(-dt * 4.5); k.material.opacity = k.v * .7; }
     for (const b of bulbs) { b.v *= Math.exp(-dt * 3); b.gw.material.opacity = parts.vibes.lvl * .22 + b.v * .95; b.gw.scale.setScalar(.38 + b.v * .5); b.m.scale.setScalar(.038 + b.v * .03); }
     const part = count / 6; lights.forEach((l, i) => { l.material.opacity = clamp(.14 + part * .4 + full * .35 + (calm ? 0 : .12 * Math.sin(t * 2.2 + i * 2.1)), 0, 1); }); star.material.emissiveIntensity = .25 + full * .9; starG.material.opacity = .1 + full * .4; starG.scale.setScalar(1.7 + full * 1.5); star.rotation.y = calm ? 0 : Math.sin(t * .8) * .4; manG.material.opacity = .05 + full * .15; man.rotation.z = calm ? 0 : Math.sin(beat * Math.PI) * ((count ? .02 : 0) + dance * .05); treeL.intensity = 3.5 + part * 1.5 + full * 3; hemi.intensity = 2.05 + part * .3;
-    for (const p of people) { const d = p.ring ? dance * dance * (3 - 2 * dance) : 0, liv = count ? 1 : 0, hop = calm ? 0 : Math.abs(Math.sin(beat * Math.PI + p.i * .4)) * (liv * .035 + dance * .13), a = p.i / RINGN * 6.283 + (calm ? 0 : beat * .16);
+    for (const p of people) { const d = p.ring ? dance * dance * (3 - 2 * dance) : 0, liv = count ? .45 + .55 * part : 0, hop = calm ? 0 : Math.abs(Math.sin(beat * Math.PI + p.i * .4)) * (liv * .035 + dance * .13), a = p.i / RINGN * 6.283 + (calm ? 0 : beat * .16);
       if (p.ring) { const rx = Math.cos(a) * 1.72, rz = TZ + Math.sin(a) * 1.72; p.G.position.set(p.x + (rx - p.x) * d, hop, p.z + (rz - p.z) * d); p.G.rotation.y = p.face + d * (((-a - Math.PI / 2 - p.face) % 6.283 + 9.425) % 6.283 - 3.1416); } else p.G.position.y = .06 + hop * .6;
-      p.G.rotation.z = calm ? 0 : Math.sin(beat * Math.PI + p.i) * (.03 * liv + .1 * dance); p.arms.forEach((r, k) => { const s = k ? 1 : -1; r.rotation.z = s * (.17 + dance * (p.ring ? 1.25 : 1.9 + .4 * Math.sin(beat * 6.28))); }); }
+      p.G.rotation.z = calm ? 0 : Math.sin(beat * Math.PI + p.i) * (.03 * liv + .1 * dance) + Math.sin(t * .9 + p.i * 1.9) * .016 * (1 - liv); p.G.scale.y = p.G.scale.x * (calm ? 1 : 1 + Math.sin(t * 1.5 + p.i * 2.3) * .008); p.arms.forEach((r, k) => { const s = k ? 1 : -1; r.rotation.z = s * (.17 + dance * (p.ring ? 1.25 : 1.9 + .4 * Math.sin(beat * 6.28))); }); }
     if (!calm) { const D = dance * dance * (3 - 2 * dance), lv = count ? 1 : 0, w = Math.sin(beat * Math.PI), hop = Math.abs(w); // the dog nods along, then hops, twirls its ears and wags once the band is full
       dog.G.position.y = .02 + hop * .3 * D; dog.G.rotation.y = dog.face + Math.sin(beat * Math.PI / 2) * .35 * D; dog.body.rotation.z = w * (.015 * lv + .13 * D); dog.body.scale.y = 1 + (hop - .5) * .1 * D; dog.head.rotation.z = Math.sin(beat * Math.PI + .5) * (.07 * lv + .2 * D); dog.head.rotation.x = -.1 * D * hop;
       dog.ears.forEach((e, i) => { e.rotation.z = (i ? 1 : -1) * (.05 * lv * hop + .75 * D * hop); }); dog.tail.rotation.y = Math.sin(lv ? beat * 6.28319 : t * 3) * (.2 + .25 * lv + .3 * D); }
     else dog.G.rotation.y = dog.face;
-    for (const s of pool) if (s.visible) { s.life -= dt; if (s.life <= 0) { s.visible = false; continue; } const u = 1 - s.life / s.max; if (s.kind === 'puff') s.vy -= 4 * dt; else s.vx += Math.cos(u * 9 + s.ph) * 1.2 * dt; s.position.x += s.vx * dt; s.position.y += s.vy * dt; s.position.z += s.vz * dt; s.material.opacity = Math.min(1, u * 8) * Math.min(1, (1 - u) * 2.5); s.scale.setScalar(s.sz * (.6 + .4 * Math.min(1, u * 5))); s.material.rotation = s.kind === 'note' ? Math.sin(u * 8 + s.ph) * .3 : 0; }
+    for (const s of pool) if (s.visible) { s.life -= dt; if (s.life <= 0) { s.visible = false; continue; } const u = 1 - s.life / s.max; if (s.kind === 'puff') s.vy -= 4 * dt; else if (s.kind === 'note') s.vx += Math.cos(u * 9 + s.ph) * 1.2 * dt; s.position.x += s.vx * dt; s.position.y += s.vy * dt; s.position.z += s.vz * dt; s.material.opacity = Math.min(1, u * 8) * Math.min(1, (1 - u) * 2.5) * (s.kind === 'spark' ? .6 + .4 * Math.sin(u * 26 + s.ph) : 1); s.scale.setScalar(s.sz * (.6 + .4 * Math.min(1, u * 5))); s.material.rotation = s.kind === 'note' ? Math.sin(u * 8 + s.ph) * .3 : 0; }
     if (frame++ % 3 === 0) gl.shadowMap.needsUpdate = true; gl.render(scene, cam);
   }
   // Portraits of the very same fir, under the same moon, for the hills outside the glass
@@ -411,7 +420,7 @@ window.GlobeScene = function (canvas, on) {
   return { firs, get near() { return zoom; },
     foot() { let a = 0, y = 0, lo = -1e9; for (let i = 0; i < 48; i++) { const q = i / 48 * 6.28319; v3.set(Math.sin(q) * 5.97, -2.7, Math.cos(q) * 5.97).project(cam); const px = (v3.x + 1) / 2 * W - W / 2, py = (1 - v3.y) / 2 * H; if (px > a) { a = px; y = py; } lo = Math.max(lo, py); } return { x: W / 2, y, a, b: lo - y }; }, // the stand's outline on the page
     view() { const ht = Math.max(160, H - inset.top - inset.bottom), tan = Math.tan(cam.fov * Math.PI / 360), far = Math.max(6.5 / tan * H / ht, 6.35 / tan / cam.aspect), u = H / 2 / tan / far; return { x: W / 2, y: H / 2 - (inset.bottom - inset.top) / 2 + u * .1, R: R * u * 1.02 }; }, parts, gl, resize, step, inset, get hover() { return hover; },
-    set(name, v) { parts[name].on = v; }, note(name, n) { act[name](parts[name], n); }, focus(name) { for (const k in parts) parts[k].focus = k === name; },
+    set(name, v) { if (v && !parts[name].on) greet(parts[name]); parts[name].on = v; }, invite(k) { call = k; }, celebrate() { if (!calm) shower = 5; }, note(name, n) { act[name](parts[name], n); }, focus(name) { for (const k in parts) parts[k].focus = k === name; },
     shake() { storm = 1; wob = 1; }, turn(d) { vy = clamp(vy + d, -3, 3); }, get zoomed() { return zoomT > .5; }, zoom(v) { zoomT = v; }, nudge(v) { zoomT = clamp(zoomT + v, 0, 1); },
     anchor(name) { const P = parts[name]; v3.set(0, P.H + .3, 0); P.G.localToWorld(v3); v3.project(cam); return [(v3.x + 1) / 2 * W, (1 - v3.y) / 2 * H]; } };
 };

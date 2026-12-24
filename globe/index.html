@@ -8,16 +8,19 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700&family=IM+Fell+English&display=swap">
 <link rel="stylesheet" href="style.css">
+<script>/* The story is told once per visit; after that the village is simply there. */
+{ let seen = false; try { seen = sessionStorage.getItem('jolly-jingle-story') === 'told'; } catch {} document.documentElement.dataset.scene = seen ? 0 : 1; document.documentElement.classList.add('centre'); }</script>
 </head>
 <body>
 <canvas id="sky" aria-hidden="true"></canvas>
+<div id="halo" aria-hidden="true"></div>
 <canvas id="stars" aria-hidden="true"></canvas>
 <svg id="santa" viewBox="0 0 275 70" aria-hidden="true"></svg>
 <canvas id="globe" role="img" aria-label="A snow globe with a Christmas village inside: a decorated tree at its centre and a smiling snowman in a red Santa hat and scarf on the right, and a small tan and cream dog on the left. Use the instrument buttons to wake each house."></canvas>
 <canvas id="drift" aria-hidden="true"></canvas>
 <header>
   <h1>The Jolly Jingle Village</h1>
-  <p id="say" role="status">Opening the shutters…</p>
+  <p id="say" role="status"></p>
 </header>
 <nav aria-label="Globe controls">
   <button id="all" type="button">Wake everyone</button>
@@ -29,6 +32,18 @@
 <footer>
   <div id="band" role="group" aria-label="Instruments"></div>
 </footer>
+<div id="intro">
+  <div id="veil" aria-hidden="true"><canvas class="far"></canvas><canvas class="twinkle"></canvas><div class="snow a"></div><div class="snow b"></div><div class="snow c"></div></div>
+  <p class="line" id="once">Somewhere inside a snow globe…</p>
+  <p class="line" id="awaits">A Christmas concert awaits.</p>
+  <button id="skip" type="button">Skip</button>
+</div>
+<script>/* A sky of scattered stars, and three depths of snow. Each depth is one drawing stacked twice, so it can fall forever without a seam. */
+{ const w = innerWidth, h = innerHeight, k = Math.min(devicePixelRatio, 2), q = w * h / 1e6, dots = (c, n, a, b, warm) => { c.width = w * k; c.height = h * k; const g = c.getContext('2d'); g.scale(k, k); for (let i = 0; i < n; i++) { const r = a + (b - a) * Math.random(), x = Math.random() * w, y = r * 2 + Math.random() * (h - r * 4), d = g.createRadialGradient(x, y, 0, x, y, r * 1.7); d.addColorStop(0, warm && i % 3 === 0 ? '#ffe9b8' : '#fff'); d.addColorStop(.45, warm && i % 3 === 0 ? '#ffe9b8' : '#fff'); d.addColorStop(1, 'rgba(255,255,255,0)'); g.globalAlpha = .45 + .55 * Math.random(); g.fillStyle = d; g.beginPath(); g.arc(x, y, r * 1.7, 0, 7); g.fill(); } return c; };
+  const v = s => document.querySelector('#veil ' + s); dots(v('.far'), 130 * q + 30, .5, 1); dots(v('.twinkle'), 34 * q + 12, .9, 1.7, 1);
+  for (const [s, n, a, b] of [['.a', 60, 1.1, 1.9], ['.b', 26, 1.9, 3.1], ['.c', 95, .6, 1.1]]) { const one = dots(document.createElement('canvas'), n * q + n / 4, a, b), two = one.cloneNode(); two.getContext('2d').drawImage(one, 0, 0); v(s).append(one, two); } }</script>
+<script>/* Hold the first words until their typeface is here, so they never change face mid-sentence. */
+{ const d = document.documentElement, go = () => { if (!d.dataset.from) { d.dataset.from = performance.now(); d.classList.add('tell'); } }; document.fonts?.load('40px "IM Fell English"').then(go, go); setTimeout(go, 1200); }</script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
 <script src="music.js"></script>
 <script src="scene.js"></script>
