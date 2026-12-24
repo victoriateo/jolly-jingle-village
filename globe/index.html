@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The Jolly Jingle Village</title>
+<meta name="claude:search" content="The Jolly Jingle Village: an interactive 3D musical snow globe holding a painted Christmas village. Press each house to add an instrument to a slow swing version of Jingle Bells: drums, saxophone, piano, double bass, vibraphone and church bells. Drag to spin it, shake it for a blizzard, and wake all six to light the tree and set the townspeople dancing. A snowman stands in the square, a little dog dances along and Santa's sleigh flies past. Also a music toy, loop mixer or Christmas card.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700&family=IM+Fell+English&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="sky" aria-hidden="true"></canvas>
+<canvas id="stars" aria-hidden="true"></canvas>
+<svg id="santa" viewBox="0 0 275 70" aria-hidden="true"></svg>
+<canvas id="globe" role="img" aria-label="A snow globe with a Christmas village inside: a decorated tree at its centre and a smiling snowman in a red Santa hat and scarf on the right, and a small tan and cream dog on the left. Use the instrument buttons to wake each house."></canvas>
+<canvas id="drift" aria-hidden="true"></canvas>
+<header>
+  <h1>The Jolly Jingle Village</h1>
+  <p id="say" role="status">Opening the shutters…</p>
+</header>
+<nav aria-label="Globe controls">
+  <button id="all" type="button">Wake everyone</button>
+  <button id="shake" type="button">Shake it</button>
+  <button id="zoom" type="button" aria-pressed="false">Step inside</button>
+  <button id="mute" type="button" aria-pressed="false">Mute</button>
+</nav>
+<div id="tag" aria-hidden="true"></div>
+<footer>
+  <div id="band" role="group" aria-label="Instruments"></div>
+</footer>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script src="music.js"></script>
+<script src="scene.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

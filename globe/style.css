@@ -1,0 +1,51 @@
+:root { color-scheme: dark; --night: #0f3269; --snow: #f6f9ff; --ink: #1b2747; --berry: #c9252d; }
+* { box-sizing: border-box; min-width: 0; }
+html, body { height: 100%; }
+body { margin: 0; overflow: hidden; background: var(--night); color: var(--snow); font: 500 17px/1.4 "Alegreya Sans", "Gill Sans", "Trebuchet MS", sans-serif; }
+canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+#globe { touch-action: none; cursor: grab; }
+#drift { pointer-events: none; }
+#santa { position: fixed; left: 0; top: 0; width: clamp(185px, 21vw, 290px); overflow: visible; pointer-events: none; visibility: hidden; }
+#santa .leg { transform-box: fill-box; animation: gallop .3s ease-in-out infinite alternate; }
+#santa .fore { transform-origin: 0 0; }
+#santa .hind { transform-origin: 100% 0; animation-direction: alternate-reverse; }
+#santa .dust { animation: dust .9s ease-in-out infinite alternate; }
+@keyframes gallop { from { transform: rotate(-16deg); } to { transform: rotate(20deg); } }
+@keyframes dust { from { opacity: .1; } to { opacity: .85; } }
+header { position: fixed; top: max(18px, env(safe-area-inset-top)); left: max(24px, env(safe-area-inset-left)); pointer-events: none; text-shadow: 0 1px 10px #0a2450; }
+h1 { margin: 0; font: 400 clamp(30px, 3.6vw, 47px)/1 "IM Fell English", Georgia, serif; }
+#say { margin: 5px 0 0; font-weight: 400; }
+button { font: 700 16px/1 "Alegreya Sans", "Gill Sans", sans-serif; color: inherit; border: 0; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+:focus-visible { outline: 3px solid #ffd977; outline-offset: 2px; }
+nav { position: fixed; top: max(18px, env(safe-area-inset-top)); right: max(24px, env(safe-area-inset-right)); display: flex; gap: 8px; }
+nav button { min-height: 44px; padding: 0 16px; border-radius: 22px; background: #f6f9ff; color: var(--ink); box-shadow: 0 2px 0 #a9bfe2; transition: transform .12s ease-out; }
+nav button:active { transform: translateY(2px); box-shadow: none; }
+#all { background: var(--berry); color: #fff; box-shadow: 0 2px 0 #7d1218; }
+#mute[aria-pressed=true], #zoom[aria-pressed=true] { background: #ffd977; }
+footer { position: fixed; inset: auto 0 0; padding: 0 16px max(14px, env(safe-area-inset-bottom)); text-align: center; pointer-events: none; }
+#band { display: grid; grid-template-columns: repeat(6, minmax(0, 92px)); justify-content: center; gap: 6px; }
+#band button { pointer-events: auto; padding: 0; background: none; color: var(--ink); transition: transform .14s ease-out; }
+#band svg { display: block; width: 100%; height: 78px; margin-bottom: 2px; overflow: visible; }
+#band .wall { fill: var(--c); }
+#band .cap { fill: none; stroke: #fff; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+#band .win { fill: #2c4068; transition: fill .15s; }
+#band [aria-pressed=true] .win { fill: #ffd052; }
+#band [aria-pressed=true] { transform: translateY(-5px); }
+#band span { display: inline-block; padding: 3px 9px; border-radius: 12px; }
+#band [aria-pressed=true] span { background: #ffd052; }
+#band button:active { transform: scale(.96); }
+#tag { position: fixed; left: 0; top: 0; padding: 6px 14px; border-radius: 16px; background: #f6f9ff; color: var(--ink); font-weight: 700; pointer-events: none; opacity: 0; transition: opacity .12s; white-space: nowrap; }
+.in h1 { visibility: hidden; height: 0; }
+.in #say { display: inline-block; margin: 0; padding: 11px 16px; border-radius: 22px; background: var(--snow); color: var(--ink); text-shadow: none; }
+@media (hover: hover) { #band button:hover { transform: translateY(-3px); } #band [aria-pressed=true]:hover { transform: translateY(-5px); } }
+@media (max-width: 860px) {
+  header { left: 16px; right: 16px; text-align: center; }
+  nav { top: calc(max(18px, env(safe-area-inset-top)) + 68px); left: 12px; right: 12px; justify-content: center; gap: 6px; }
+}
+@media (max-width: 520px) {
+  footer { padding-inline: 8px; }
+  nav button { padding: 0 11px; font-size: 15px; }
+  #band { gap: 2px; } #band svg { height: 58px; } #band button { font-size: 14px; } #band span { padding: 3px 5px; }
+}
+@media (max-height: 560px) { #band svg { height: 44px; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
