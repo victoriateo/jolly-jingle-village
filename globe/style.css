@@ -1,39 +1,60 @@
-:root { color-scheme: dark; --night: #0f3269; --snow: #f6f9ff; --ink: #1b2747; --berry: #c9252d; }
+:root { --edge: max(18px, env(safe-area-inset-top)); --head: var(--edge); color-scheme: dark; --night: #0f3269; --snow: #f6f9ff; --ink: #1b2747; --berry: #c9252d; }
 * { box-sizing: border-box; min-width: 0; }
-html, body { height: 100%; }
+html, body { height: 100%; height: 100dvh; overscroll-behavior: none; }
 body { margin: 0; overflow: hidden; background: var(--night); color: var(--snow); font: 500 17px/1.4 "Alegreya Sans", "Gill Sans", "Trebuchet MS", sans-serif; }
 canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
 #globe { touch-action: none; cursor: grab; }
 #drift { pointer-events: none; }
 #santa { position: fixed; left: 0; top: 0; width: clamp(185px, 21vw, 290px); overflow: visible; pointer-events: none; visibility: hidden; }
 #santa .leg { transform-box: fill-box; animation: gallop .3s ease-in-out infinite alternate; }
+#santa .bob { animation: bob .9s ease-in-out infinite alternate; } /* every other reindeer rides a little higher, and each lopes at its own moment */
+@keyframes bob { from { transform: translateY(-1.300px); } to { transform: translateY(1.300px); } }
 #santa .fore { transform-origin: 0 0; }
 #santa .hind { transform-origin: 100% 0; animation-direction: alternate-reverse; }
 #santa .dust { animation: dust .9s ease-in-out infinite alternate; }
+#santa .arm { transform-origin: 42px 32px; transition: transform .3s ease-out; }
+#santa.wave .arm { animation: wave 2.4s ease-in-out both; }
+@keyframes wave { 0%, 100% { transform: none; } 14%, 38%, 62% { transform: translate(5px, -2px) rotate(-68deg) scale(1.3); } 26%, 50%, 74% { transform: translate(5px, -2px) rotate(-30deg) scale(1.3); } }
+.gift { position: fixed; left: 0; top: 0; width: 44px; height: 73px; overflow: visible; pointer-events: none; will-change: transform; filter: drop-shadow(0 2px 3px rgba(30, 48, 96, .35)); }
+.gift .chute { transform-origin: 20px 42px; }
 @keyframes gallop { from { transform: rotate(-16deg); } to { transform: rotate(20deg); } }
 @keyframes dust { from { opacity: .1; } to { opacity: .85; } }
-header { position: fixed; top: max(18px, env(safe-area-inset-top)); left: max(24px, env(safe-area-inset-left)); pointer-events: none; text-shadow: 0 1px 10px #0a2450; }
+header { position: fixed; top: var(--head); left: max(24px, env(safe-area-inset-left)); pointer-events: none; text-shadow: 0 1px 10px #0a2450; }
 h1 { margin: 0; font: 400 clamp(30px, 3.6vw, 47px)/1 "IM Fell English", Georgia, serif; }
-#say { margin: 5px 0 0; font-weight: 400; }
+#say { margin: 5px 0 0; font-weight: 400; max-width: 27vw; }
 button { font: 700 16px/1 "Alegreya Sans", "Gill Sans", sans-serif; color: inherit; border: 0; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 :focus-visible { outline: 3px solid #ffd977; outline-offset: 2px; }
-nav { position: fixed; top: max(18px, env(safe-area-inset-top)); right: max(24px, env(safe-area-inset-right)); display: flex; gap: 8px; }
-nav button { min-height: 44px; padding: 0 16px; border-radius: 22px; background: #f6f9ff; color: var(--ink); box-shadow: 0 2px 0 #a9bfe2; transition: transform .12s ease-out, opacity .8s ease; }
-nav button:active { transform: translateY(2px); box-shadow: none; }
-#all { background: var(--berry); color: #fff; box-shadow: 0 2px 0 #7d1218; }
-#mute[aria-pressed=true], #zoom[aria-pressed=true] { background: #ffd977; }
-footer { position: fixed; inset: auto 0 0; padding: 0 16px max(14px, env(safe-area-inset-bottom)); text-align: center; pointer-events: none; }
-#band { display: grid; grid-template-columns: repeat(6, minmax(0, 92px)); justify-content: center; gap: 6px; }
-#band button { position: relative; pointer-events: auto; padding: 0; background: none; color: var(--ink); transition: transform .14s ease-out, opacity .5s ease; }
-#band button > svg:first-child { display: block; width: 100%; height: 78px; margin-bottom: 2px; overflow: visible; }
-#band .wall { fill: var(--c); }
-#band .cap { fill: none; stroke: #fff; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
-#band .win { fill: #192d50; transition: fill .15s; }
-#band [aria-pressed=true] .win { fill: #ffd052; }
-#band [aria-pressed=true] { transform: translateY(-5px); }
-#band span { display: inline-block; padding: 3px 9px; border-radius: 12px; }
-#band [aria-pressed=true] span { background: #ffd052; }
-#band button:active { transform: scale(.96); }
+
+/* ---------- Controls: light, frosted, resting on the snow under the globe ---------- */
+nav { position: fixed; top: var(--base, 88%); left: 0; right: 0; display: flex; justify-content: center; gap: 10px; padding-bottom: env(safe-area-inset-bottom); pointer-events: none; }
+nav button, .round { position: relative; color: var(--ink); background: linear-gradient(rgba(255, 255, 255, .78), rgba(232, 241, 253, .6)); border: 1px solid rgba(74, 104, 156, .34); box-shadow: inset 0 1px 0 #fff, 0 1px 3px rgba(40, 66, 120, .14); -webkit-backdrop-filter: blur(9px); backdrop-filter: blur(9px); transition: transform .18s ease-out, background-color .18s ease-out, border-color .18s ease-out, box-shadow .18s ease-out; }
+nav button { pointer-events: auto; flex: none; height: 42px; padding: 0 15px; border-radius: 21px; font-size: 15.5px; font-weight: 500; display: grid; place-items: center; white-space: nowrap; }
+nav button::after { content: ""; position: absolute; inset: -2px -3px; border-radius: 24px; }
+/* Both labels share one cell, so a change of words never moves the button next door */
+nav button > span { grid-area: 1 / 1; display: inline-flex; align-items: center; gap: 7px; }
+nav .b, nav .night .a, #zoom[aria-pressed=true] .a { visibility: hidden; }
+nav .night .b, #zoom[aria-pressed=true] .b { visibility: visible; }
+.icon { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+#all { font-weight: 700; color: #fff; background: linear-gradient(#cf363d, #b7242b); border-color: #9c1c23; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28), 0 1px 3px rgba(90, 20, 30, .22); }
+#all.night { font-weight: 500; color: #eaf1ff; background: linear-gradient(#34507f, #263e6a); border-color: #213659; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18), 0 1px 3px rgba(30, 50, 100, .2); }
+#zoom[aria-pressed=true] { background: linear-gradient(rgba(255, 243, 208, .94), rgba(255, 226, 150, .86)); border-color: rgba(166, 118, 30, .5); }
+nav button:active, .round:active { transform: scale(.96); }
+.round { position: fixed; top: var(--edge); right: max(18px, env(safe-area-inset-right)); width: 44px; height: 44px; padding: 0; border-radius: 50%; display: grid; place-items: center; color: #f6f9ff; background: rgba(214, 230, 255, .13); border-color: rgba(226, 238, 255, .42); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .2); }
+.round .icon { width: 21px; height: 21px; }
+.round .off, .muted #mute .on, .dark #dark .on { display: none; } .muted #mute .off, .dark #dark .off { display: inline; }
+#dark { right: calc(max(18px, env(safe-area-inset-right)) + 54px); }
+.in .round { color: var(--ink); background: rgba(246, 250, 255, .86); border-color: rgba(74, 104, 156, .34); }
+.round::after { content: attr(data-tip); position: absolute; top: calc(100% + 8px); right: 0; padding: 5px 11px; border-radius: 12px; background: var(--snow); color: var(--ink); font-size: 14px; font-weight: 500; line-height: 1.3; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity .16s ease-out; }
+@media (hover: hover) and (pointer: fine) {
+  nav button:hover:not(:active), .round:hover:not(:active) { transform: translateY(-1px); }
+  nav button:hover { border-color: rgba(74, 104, 156, .6); background-color: rgba(255, 255, 255, .7); box-shadow: inset 0 1px 0 #fff, 0 3px 8px rgba(40, 66, 120, .2); }
+  #all:hover { background-color: transparent; border-color: #7d1218; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), 0 3px 8px rgba(90, 20, 30, .3); } #all.night:hover { border-color: #14264a; }
+  .round:hover { background-color: rgba(214, 230, 255, .26); border-color: rgba(240, 246, 255, .75); } .in .round:hover { background-color: #fff; }
+  .round:hover::after { opacity: 1; }
+}
+.round:focus-visible::after { opacity: 1; }
+/* The stand-in instrument buttons: for the keyboard and screen readers only */
+#band { position: fixed; left: 50%; bottom: 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 #tag { position: fixed; left: 0; top: 0; padding: 6px 14px; border-radius: 16px; background: #f6f9ff; color: var(--ink); font-weight: 700; pointer-events: none; opacity: 0; transition: opacity .12s; white-space: nowrap; }
 .in h1 { visibility: hidden; height: 0; }
 .in #say { display: inline-block; margin: 0; padding: 11px 16px; border-radius: 22px; background: var(--snow); color: var(--ink); text-shadow: none; }
@@ -58,57 +79,90 @@ footer { position: fixed; inset: auto 0 0; padding: 0 16px max(14px, env(safe-ar
 #veil .snow canvas { position: static; height: 50%; }
 #veil .b { animation-duration: 14s; }
 #veil .c { animation-duration: 34s; opacity: .7; }
+#veil .flakes i { position: absolute; top: 0; aspect-ratio: 1; will-change: transform; animation: flake 20s linear infinite; }
+#veil .flakes svg { display: block; width: 100%; overflow: visible; fill: none; stroke: #f3f8ff; stroke-linecap: round; stroke-linejoin: round; animation: sway 6s ease-in-out infinite alternate; }
+[data-scene="4"] #veil .flakes { display: none; }
+@keyframes flake { from { transform: translate3d(0, -40px, 0); } to { transform: translate3d(0, calc(100vh + 40px), 0); } }
+@keyframes sway { from { transform: translateX(calc(var(--sway) * -1)); } to { transform: translateX(var(--sway)) rotate(var(--turn)); } }
 @keyframes twinkle { from { opacity: .25; } to { opacity: 1; } }
 @keyframes fall { to { transform: translate3d(0, 50%, 0); } }
 
 .line { position: absolute; margin: 0; left: 24px; right: 24px; text-align: center; text-wrap: balance; color: #fff1d6; font: 400 clamp(29px, 4.2vw, 54px)/1.15 "IM Fell English", Georgia, serif; text-shadow: 0 0 26px rgba(255, 224, 160, .38), 0 1px 12px rgba(4, 14, 44, .6); opacity: 0; will-change: opacity; }
 #once { top: 50%; translate: 0 -50%; }
-#awaits { top: calc(max(18px, env(safe-area-inset-top)) + 16px); font-size: clamp(29px, 3.6vw, 47px); }
-.tell[data-scene="1"] #once { animation: line-in .9s ease-out both; }
+#awaits { top: var(--head); font-size: clamp(29px, 3.6vw, 47px); }
+.open[data-scene="1"] #once { animation: line-in 1.4s ease-out .8s both; }
 [data-scene="2"] #once { animation: line-out .55s ease-in both; }
 [data-scene="2"] #awaits { animation: line-in 1.1s ease-out .9s both; }
 [data-scene="3"] #awaits { animation: line-out .6s ease-in both; }
 @keyframes line-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes line-out { from { opacity: 1; } to { opacity: 0; } }
 #skip { position: absolute; right: max(16px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom)); min-height: 44px; padding: 0 16px; background: none; color: #fff1d6; font-weight: 500; opacity: 0; visibility: hidden; transition: opacity .6s ease; }
-.ready[data-scene="1"] #skip { opacity: .8; visibility: visible; }
+.ready.open[data-scene="1"]:not([data-hurry]) #skip, .told.tell[data-scene="1"]:not(.open) #skip { opacity: .8; visibility: visible; }
 .ready[data-scene="2"] #skip { opacity: 1; visibility: visible; color: var(--ink); }
+
+[data-hurry] #once, [data-hurry] #awaits { animation: none !important; }
+[data-scene="1"] #dark { visibility: hidden; opacity: 0; } #dark { transition: transform .18s ease-out, background-color .18s ease-out, border-color .18s ease-out, box-shadow .18s ease-out, opacity .8s ease; }
+
+/* ---------- Dark mode: the same night, hours later ---------- */
+#dusk { position: fixed; inset: 0; pointer-events: none; opacity: 0; background: linear-gradient(rgba(2, 6, 24, .84), rgba(2, 10, 42, .82) 32%, rgba(0, 14, 64, .83) 58%); }
+#halo { transition: transform 2s cubic-bezier(.35, 0, .15, 1), opacity .9s ease; } .dark #halo { opacity: .45; }
+nav button { transition: transform .18s ease-out, border-color .18s ease-out, box-shadow .18s ease-out, color .5s ease; }
+.dark nav button:not(#all) { color: #eaf1ff; background: linear-gradient(rgba(62, 86, 142, .66), rgba(36, 56, 108, .62)); border-color: rgba(188, 208, 250, .36); box-shadow: inset 0 1px 0 rgba(226, 236, 255, .24), 0 1px 4px rgba(2, 8, 30, .35); }
+.dark nav #zoom[aria-pressed=true] { color: var(--ink); background: linear-gradient(rgba(255, 236, 190, .94), rgba(248, 212, 130, .88)); }
+.dark #all:not(.night) { background: linear-gradient(#b92f37, #981d25); border-color: #cf5a60; }
+.dark #all.night { background: linear-gradient(#4a639c, #344b82); border-color: rgba(200, 216, 250, .5); }
+.dark[data-scene="2"] #skip { color: #fff1d6; }
+.dark .in #say, .dark #tag { background: #22355f; color: #f1f5ff; }
+.dark .in .round { color: #f1f5ff; background: rgba(34, 53, 95, .88); border-color: rgba(188, 208, 250, .4); }
+.dark .round::after { background: #22355f; color: #f1f5ff; }
+.dark .gift { filter: brightness(.86) drop-shadow(0 2px 3px rgba(2, 8, 30, .5)); }
 
 /* Everything keeps its place in the layout from the start and only fades in, so nothing shifts */
 header { transition: opacity .24s ease; }
 :is([data-scene="1"], [data-scene="2"]) header, .turning header { opacity: 0; }
 [data-scene="3"] header { animation: line-in 1.1s ease-out .35s both; }
 .centre header { left: 16px; right: 16px; text-align: center; }
-.centre #say { font-size: 20px; }
-:is([data-scene="1"], [data-scene="2"], [data-scene="3"]) nav button { opacity: 0; visibility: hidden; }
-nav button:nth-child(1) { transition-delay: 0s, .5s; } nav button:nth-child(2) { transition-delay: 0s, .65s; } nav button:nth-child(3) { transition-delay: 0s, .8s; } nav button:nth-child(4) { transition-delay: 0s, .95s; }
-:is([data-scene="1"], [data-scene="2"]) #band button { opacity: 0; visibility: hidden; }
-[data-scene="3"] #band button { animation: arrive .8s cubic-bezier(.2, .8, .3, 1) calc(.5s + var(--i) * .13s) backwards; }
-@keyframes arrive { from { opacity: 0; transform: translateY(18px); } }
+.centre #say { font-size: 20px; max-width: none; }
+:is([data-scene="1"], [data-scene="2"], [data-scene="3"]) nav button { visibility: hidden; }
+[data-scene="4"] nav button { animation: line-in .8s ease-out var(--late, .5s) backwards; } #shake { --late: .65s; } #zoom { --late: .8s; }
+:is([data-scene="1"], [data-scene="2"]) #band button { visibility: hidden; }
 
 /* The invitation */
-#band .ring { fill: none; stroke: #ffd05c; stroke-width: 15; stroke-linejoin: round; opacity: var(--g, 0); filter: drop-shadow(0 0 5px #ffcf66); }
-#b-piano > svg:first-child { transform: translateY(calc(var(--g, 0) * -5px)); }
-#band #hand { position: absolute; left: 50%; top: 27px; width: 42px; height: 54px; margin: 0 0 0 -11px; opacity: 0; visibility: hidden; pointer-events: none; }
-.beckon[data-scene="3"] #band #hand { visibility: visible; animation: line-in .7s ease-out both; }
+#hand { position: fixed; left: -15px; top: -6px; width: 42px; height: 54px; overflow: visible; opacity: 0; visibility: hidden; pointer-events: none; filter: drop-shadow(0 2px 4px rgba(20, 34, 74, .4)); }
+.beckon[data-scene="3"] #hand { visibility: visible; animation: line-in .7s ease-out both; }
 #hand .mitt path { fill: #fff4e0; stroke: #7d4c33; stroke-width: 2.6; stroke-linejoin: round; stroke-linecap: round; } #hand .mitt .crease { fill: none; stroke-width: 2; } #hand rect { fill: var(--berry); stroke: #7d1218; stroke-width: 2; }
 #hand .mitt { transform-origin: 40px 76px; animation: tap 1.9s ease-in-out infinite; }
 #hand .ripple { fill: none; stroke: #ffc94d; stroke-width: 3; transform-box: fill-box; transform-origin: 50% 50%; animation: ripple 1.9s ease-out infinite; }
 @keyframes tap { 0%, 62%, 100% { transform: translate(5px, 9px) rotate(5deg); } 28%, 38% { transform: none; } }
 @keyframes ripple { 0%, 30% { opacity: 0; transform: scale(.4); } 38% { opacity: .95; } 72%, 100% { opacity: 0; transform: scale(2.3); } }
 
+/* The lid of the music box: a title, and an invitation that glows and dims like a breath */
+#wish { position: absolute; top: 50%; left: 20px; right: 20px; translate: 0 -50%; text-align: center; color: #fff1d6; font-family: "IM Fell English", Georgia, serif; opacity: 0; visibility: hidden; }
+#wish p { margin: 0; font-size: clamp(44px, 6.6vw, 88px); line-height: 1.04; text-wrap: balance; text-shadow: 0 0 34px rgba(255, 224, 160, .34), 0 1px 14px rgba(4, 14, 44, .6); }
+#unwrap { margin-top: clamp(14px, 2.4vh, 26px); padding: 12px 18px; background: none; color: #ffe3a6; font: 400 clamp(20px, 2vw, 27px)/1.3 "IM Fell English", Georgia, serif; }
+#unwrap span { position: relative; }
+#unwrap span::after { content: attr(data-t); position: absolute; inset: 0; color: #fff0c4; text-shadow: 0 0 10px rgba(255, 205, 100, .85), 0 0 26px rgba(255, 190, 80, .6); animation: breathe 2.6s ease-in-out infinite alternate; }
+@keyframes breathe { from { opacity: .1; } to { opacity: .95; } }
+.touch { display: none; } @media not all and (hover: hover) and (pointer: fine) { .mouse { display: none; } .touch { display: inline; } }
+.tell[data-scene="1"] #wish { visibility: visible; animation: line-in 1.4s ease-out both; }
+.tell.open[data-scene="1"] #wish { animation: lift .9s ease-in both; pointer-events: none; }
+@keyframes lift { from { opacity: 1; } to { opacity: 0; transform: translateY(-14px); visibility: hidden; } }
+[data-scene="1"]:not(.open) #intro, [data-scene="1"]:not(.open) #unwrap { cursor: pointer; }
 
-@media (hover: hover) { #band button:hover { transform: translateY(-3px); } #band [aria-pressed=true]:hover { transform: translateY(-5px); } }
-@media (max-width: 860px) {
-  :root { --away: 1; }
-  #awaits { top: calc(max(18px, env(safe-area-inset-top)) + 34px); }
-  header { left: 16px; right: 16px; text-align: center; }
-  nav { top: calc(max(18px, env(safe-area-inset-top)) + 68px); left: 12px; right: 12px; justify-content: center; gap: 6px; }
-}
-@media (max-width: 520px) {
-  footer { padding-inline: 8px; }
-  nav button { padding: 0 11px; font-size: 15px; }
-  #band { gap: 2px; } #band button > svg:first-child { height: 58px; } #band #hand { top: 14px; width: 36px; height: 46px; } #band button { font-size: 14px; } #band span { padding: 3px 5px; }
-}
-@media (max-height: 560px) { #band button > svg:first-child { height: 44px; } #band #hand { top: 6px; width: 32px; height: 41px; } }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; } #veil .twinkle, #veil .snow, #hand .mitt, #hand .ripple, [data-scene="3"] #band button { animation: none; } #hand .ripple { opacity: .8; } }
+/* ---------- Tall: sound, title, words, globe, buttons, from top to bottom ---------- */
+[data-shape="tall"] { --away: 1; }
+[data-shape="tall"] header { left: 16px; right: 16px; text-align: center; }
+[data-shape="tall"] #say { max-width: none; text-wrap: balance; }
+@media (max-width: 520px) { [data-shape="tall"] { --head: calc(var(--edge) + 48px); } nav { gap: 8px; } nav button { padding: 0 12px; font-size: 15px; } }
+@media (max-width: 440px) { nav button:not(.night) .icon { display: none; } }
+@media (max-width: 350px) { h1 { font-size: 27px; } nav { gap: 7px; } nav button { padding: 0 9px; } }
+
+/* ---------- Side: a phone on its side. The globe keeps the full height, the buttons stand next to it ---------- */
+[data-shape="side"] { --away: .78; --edge: max(12px, env(safe-area-inset-top)); }
+[data-shape="side"] h1 { font-size: 25px; }
+[data-shape="side"] #say { font-size: 16px; max-width: 24vw; } [data-shape="side"].centre #say { max-width: none; }
+[data-shape="side"] nav { top: auto; bottom: 14px; left: auto; right: max(18px, env(safe-area-inset-right)); flex-direction: column; align-items: stretch; gap: 9px; }
+[data-shape="side"] #hand { width: 31px; height: 40px; left: -11px; top: -4px; }
+[data-shape="side"] #wish p { font-size: 46px; }
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } #veil .twinkle, #veil .snow, #veil .flakes i, #veil .flakes svg, #hand .mitt, #hand .ripple, #unwrap span::after { animation: none; } #unwrap span::after { opacity: .5; } #veil .flakes i { top: var(--y); } #hand .ripple { opacity: .8; } @keyframes lift { from { opacity: 1; } to { opacity: 0; visibility: hidden; } } nav button:active, .round:active, nav button:hover, .round:hover { transform: none !important; } }

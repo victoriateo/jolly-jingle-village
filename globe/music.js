@@ -156,7 +156,41 @@
     for (let k = 0; k < 16; k++) hit.sleigh(o, k / 4 * SPB, .035 + .003 * k, r);
     hit.crash(o, SPB * 4, .45, r); hit.kick(o, SPB * 4, .7); return o; }
 
-  root.Music = { BPM, BEATS, SPB, SR, N, parts, render, fill };
+  // ---------- The overture: an original music-box waltz for the opening story ----------
+  // Sixteen slow bars in F, the same key as the band, so the two can overlap for a moment. Written for this page.
+  const WALTZ = 60 / 74, BARS = 16, IN = Math.round(BARS * 3 * WALTZ * SR);
+  const tune = [[0,81],[1,84],[2,88], [3,86],[4.5,84],[5,81], [6,79],[7,81],[8,86], [9,85],[10.5,82],[11,79],
+    [12,84],[13,81],[14,77], [15,80],[16.5,84], [18,82],[19,81],[20,79], [21,79],[22,82],[23,86],
+    [24,88],[25,84],[26,91], [27,88],[28.5,84],[29,79], [30,86],[31,89],[32,93], [33,91],[34,89],[35,85],
+    [36,84],[37.5,88],[38,86], [39,84],[40,80],[41,77], [42,79],[43,81],[44,82], [45,86],[46.5,84]];
+  // Bass note, then the chord above it
+  const hush = [[41,57,60,64,67],[38,57,60,64,65],[46,57,60,62,65],[46,55,58,61,65],[45,57,60,64,65],[37,56,60,61,65],[43,57,58,62,65],[36,55,58,62,65],
+    [41,57,60,64,67],[45,55,60,64,67],[46,57,60,62,65],[46,55,58,61,65],[48,57,60,64,65],[37,56,60,63,65],[43,57,58,62,65],[36,55,58,62,65]];
+  const strike = (L, R, t, f, v, pan, set, len) => { for (const [k, a, d] of set) { const w = Math.min(len, d * 5 + .1); ring(L, t, f * k * .9996, v * a * Math.sqrt(1 - pan), d, w, .003); ring(R, t, f * k * 1.0004, v * a * Math.sqrt(pan), d, w, .003); } };
+  const TINE = [[1,.6,1.15],[2.002,.07,.6],[3.01,.1,.34],[5.42,.045,.13],[8.9,.015,.05]], CELESTA = [[1,.6,.8],[2,.1,.45],[4.01,.07,.2]], GLASS = [[1,.5,1.5],[2.76,.12,.6],[5.4,.04,.2]];
+  const pair = (d, n) => [d.subarray(0, n), d.subarray(n)];
+  function level(d, rms) { let q = 0; for (const x of d) q += x * x; const g = rms / Math.sqrt(q / d.length); for (let i = 0; i < d.length; i++) d[i] = Math.tanh(d[i] * g); return d; }
+  // Left channel, then right, end to end. Every tail wraps round to the start, so the loop has no seam.
+  function overture() { const d = new Float32Array(IN * 2), [L, R] = pair(d, IN), r = rng(33), at = b => b * WALTZ, wave = new Float32Array(4097);
+    for (let i = 0; i < 4097; i++) for (let h = 1; h < 7; h++) wave[i] += Math.sin(2 * Math.PI * h * i / 4096) * h ** -2.1;
+    hush.forEach(([low, ...ch], bar) => { const t = at(bar * 3), len = at(3) + 1.5;
+      // Strings, far away: two players a side, swelling into each bar and out under the next
+      [low, ...ch].forEach((m, k) => [L, R].forEach((o, c) => { for (let u = 0; u < 2; u++) { const w = hz(m) * (1 + (u ? 1 : -1) * (.0011 + .0007 * c)) / SR; let ph = Math.abs(r()); const a = k ? .034 : .05;
+        put(o, t, len, (i, s) => { ph += w; if (ph >= 1) ph--; const e = Math.min(1, s / 1.3, (len - s) / 1.5); return a * e * e * (3 - 2 * e) * wave[ph * 4096 | 0]; }); } }));
+      // Celesta: a slow broken chord underneath
+      [0, 2, 3, 1, 3, 2].forEach((k, i) => strike(L, R, at(bar * 3 + i / 2) + .012 + Math.abs(r()) * .014, hz(ch[k] + 12), .15 + (i ? 0 : .05), .62, CELESTA, 3));
+      if (bar % 2 === 0) strike(L, R, t + .01, hz(ch[1] + 24), .13, .3, GLASS, 5);
+      // Frost: a few pinpricks of light, high up
+      for (let k = 0; k < 3; k++) strike(L, R, t + Math.abs(r()) * at(3), hz(ch[Math.abs(r()) * 4 | 0] + 36), .022 + .02 * Math.abs(r()), .5 + r() * .4, GLASS, 3); });
+    tune.forEach(([b, m]) => strike(L, R, at(b) + .006 + Math.abs(r()) * .012, hz(m), .4 + (b % 3 ? 0 : .08), .44, TINE, 5));
+    return level(d, .042); }
+  // The globe appears: a breath of tiny bells, rising
+  function shimmer() { const n = 4 * SR, d = new Float32Array(n * 2), [L, R] = pair(d, n), r = rng(51), scale = [77,81,84,86,88,91,93,96,98,100,103,105,108];
+    for (let k = 0; k < 20; k++) { const u = k / 19; strike(L, R, .02 + 1.5 * u ** .85 + Math.abs(r()) * .03, hz(scale[Math.min(12, u * 12 + Math.abs(r()) * 1.4 | 0)]), .16 * Math.sin(Math.PI * (.12 + .8 * u)), .2 + .6 * u, GLASS, 2.3); }
+    return level(d, .02); }
+
+  const cook = name => name === 'fill' ? fill() : name === 'overture' ? overture() : name === 'shimmer' ? shimmer() : render(name);
+  root.Music = { BPM, BEATS, SPB, SR, N, parts, cook };
   if (typeof document === 'undefined' && typeof importScripts === 'function')
-    onmessage = e => { for (const name of e.data) { const d = name === 'fill' ? fill() : render(name); postMessage({ name, d }, [d.buffer]); } };
+    onmessage = e => { for (const name of e.data) { const d = cook(name); postMessage({ name, d }, [d.buffer]); } };
 })(globalThis);

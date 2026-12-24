@@ -3,46 +3,66 @@
 <head>
 <meta charset="utf-8">
 <title>The Jolly Jingle Village</title>
-<meta name="claude:search" content="The Jolly Jingle Village: an interactive 3D musical snow globe holding a painted Christmas village. Press each house to add an instrument to a slow swing version of Jingle Bells: drums, saxophone, piano, double bass, vibraphone and church bells. Drag to spin it, shake it for a blizzard, and wake all six to light the tree and set the townspeople dancing. A snowman stands in the square, a little dog dances along and Santa's sleigh flies past. Also a music toy, loop mixer or Christmas card.">
+<meta name="claude:search" content="The Jolly Jingle Village: an interactive 3D musical snow globe holding a painted Christmas village. Click or tap the houses inside the globe to add an instrument each to a slow swing version of Jingle Bells: drums, saxophone, piano, double bass, vibraphone and church bells. Drag to spin it, shake it for a blizzard, and wake all six to light the tree and set the townspeople dancing. A snowman stands in the square, a little dog dances along and Santa's sleigh flies past. Also a music toy, loop mixer or Christmas card.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700&family=IM+Fell+English&display=swap">
 <link rel="stylesheet" href="style.css">
-<script>/* The story is told once per visit; after that the village is simply there. */
-{ let seen = false; try { seen = sessionStorage.getItem('jolly-jingle-story') === 'told'; } catch {} document.documentElement.dataset.scene = seen ? 0 : 1; document.documentElement.classList.add('centre'); }</script>
+<script>/* Every visit opens on the title. Whoever has heard the story before is offered Skip right away. */
+{ const d = document.documentElement, kept = k => { try { return localStorage.getItem(k); } catch {} }; d.dataset.scene = 1; d.classList.add('centre'); if (kept('jolly-jingle-story') === 'told') d.classList.add('told'); if (kept('jolly-jingle-dark') === '1') d.classList.add('dark'); }
+/* Three layouts: wide, tall (phones and upright tablets) and side (a phone held sideways). */
+const Shape = () => innerHeight <= 500 && innerWidth > innerHeight ? 'side' : innerWidth <= 860 || innerWidth < innerHeight * .9 ? 'tall' : 'wide'; document.documentElement.dataset.shape = Shape();
+try { if (localStorage.getItem('jolly-jingle-muted') === '1') document.documentElement.classList.add('muted'); } catch {}</script>
 </head>
 <body>
 <canvas id="sky" aria-hidden="true"></canvas>
+<div id="dusk" aria-hidden="true"></div>
 <div id="halo" aria-hidden="true"></div>
 <canvas id="stars" aria-hidden="true"></canvas>
 <svg id="santa" viewBox="0 0 275 70" aria-hidden="true"></svg>
-<canvas id="globe" role="img" aria-label="A snow globe with a Christmas village inside: a decorated tree at its centre and a smiling snowman in a red Santa hat and scarf on the right, and a small tan and cream dog on the left. Use the instrument buttons to wake each house."></canvas>
+<canvas id="globe" role="img" aria-label="A snow globe with a Christmas village inside: a decorated tree at its centre and a smiling snowman in a red Santa hat and scarf on the right, and a small tan and cream dog on the left. Each of the six houses plays an instrument: press one to wake it, or use the instrument buttons."></canvas>
 <canvas id="drift" aria-hidden="true"></canvas>
 <header>
   <h1>The Jolly Jingle Village</h1>
   <p id="say" role="status"></p>
 </header>
+<div id="band" role="group" aria-label="Instruments"></div>
 <nav aria-label="Globe controls">
-  <button id="all" type="button">Wake everyone</button>
-  <button id="shake" type="button">Shake it</button>
-  <button id="zoom" type="button" aria-pressed="false">Step inside</button>
-  <button id="mute" type="button" aria-pressed="false">Mute</button>
+  <button id="all" type="button"><span class="a"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16.500V11a6 6 0 0 1 12 0v5.500l1.500 1.500h-15ZM10.300 20.500a1.900 1.900 0 0 0 3.400 0M12 5V3"/></svg>Wake everyone</span><span class="b"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.500 14.500A8 8 0 0 1 9.500 4.500a8 8 0 1 0 10 10Z"/></svg>Good night</span></button>
+  <button id="shake" type="button"><span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="10.500" r="6"/><path d="M8 16l-1 4h10l-1-4M3 7.500v6M21 7.500v6"/></svg>Shake it</span></button>
+  <button id="zoom" type="button" aria-pressed="false"><span class="a"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 4h6v16h-6M4 12h10M10.500 8.500 14 12l-3.500 3.500"/></svg>Step inside</span><span class="b"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4H5v16h6M10 12h10M16.500 8.500 20 12l-3.500 3.500"/></svg>Step outside</span></button>
 </nav>
 <div id="tag" aria-hidden="true"></div>
-<footer>
-  <div id="band" role="group" aria-label="Instruments"></div>
-</footer>
+<svg id="hand" viewBox="0 0 64 82" aria-hidden="true"><circle class="ripple" cx="23" cy="9" r="8"/><g class="mitt"><path d="M17 46V10a6 6 0 0 1 12 0V34c0-7 11-7 11 0c0-6 10-5 10 1c0-5 9-4 9 2v13c0 10-6 16-15 16H32c-6 0-9-3-12-8L8 45c-4-6 3-11 7-6l2 3Z"/><path class="crease" d="M29 34v9M40 35v8M50 37v7"/><rect x="26" y="64" width="33" height="13" rx="6"/></g></svg>
 <div id="intro">
-  <div id="veil" aria-hidden="true"><canvas class="far"></canvas><canvas class="twinkle"></canvas><div class="snow a"></div><div class="snow b"></div><div class="snow c"></div></div>
+  <div id="veil" aria-hidden="true"><canvas class="far"></canvas><canvas class="twinkle"></canvas><div class="snow a"></div><div class="snow b"></div><div class="snow c"></div><div class="flakes"></div></div>
+  <div id="wish">
+    <p aria-hidden="true">The Jolly Jingle Village</p>
+    <button id="unwrap" type="button"><span class="mouse" data-t="✧ Click to unwrap the magic ✧">✧ Click to unwrap the magic ✧</span><span class="touch" data-t="✧ Tap to unwrap the magic ✧">✧ Tap to unwrap the magic ✧</span></button>
+  </div>
   <p class="line" id="once">Somewhere inside a snow globe…</p>
   <p class="line" id="awaits">A Christmas concert awaits.</p>
   <button id="skip" type="button">Skip</button>
 </div>
+<button id="dark" class="round" type="button"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path class="on" d="M17.500 15A7.500 7.500 0 0 1 9 5.500a7.500 7.500 0 1 0 8.500 9.500ZM17 4v4M15 6h4"/><path class="off" d="M12 8.200a3.800 3.800 0 1 0 0 7.600 3.800 3.800 0 0 0 0-7.600ZM12 3v2M12 19v2M3 12h2M19 12h2M5.700 5.700l1.400 1.400M16.900 16.900l1.400 1.400M5.700 18.300l1.400-1.400M16.900 7.100l1.400-1.400"/></svg></button>
+<button id="mute" class="round" type="button"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500Z"/><path class="on" d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/><path class="off" d="m16 9.500 5 5M21 9.500l-5 5"/></svg></button>
+<script>/* The first tap and the sound switch answer at once, even while the village is still loading. The tap also opens the audio, as browsers ask. */
+{ const d = document.documentElement, $ = id => document.getElementById(id), open = e => { if (d.dataset.scene !== '1' || d.dataset.open) return; if (e?.target.id === 'skip') d.dataset.hurry = 1; d.dataset.open = performance.now(); d.classList.add('open'); try { window.airwaves = new (window.AudioContext || webkitAudioContext)(); airwaves.resume(); } catch {} dispatchEvent(new Event('unwrap')); };
+  $('intro').addEventListener('click', open); addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && !e.target.closest?.('button')) open(); });
+  const shade = () => { const t = d.classList.contains('dark') ? 'Light mode' : 'Dark mode'; $('dark').setAttribute('aria-label', t); $('dark').dataset.tip = t; }; shade();
+  $('dark').onclick = () => { const m = d.classList.toggle('dark'); try { localStorage.setItem('jolly-jingle-dark', m ? 1 : 0); } catch {} shade(); };
+  const label = () => { const t = d.classList.contains('muted') ? 'Turn sound on' : 'Turn sound off'; $('mute').setAttribute('aria-label', t); $('mute').dataset.tip = t; }; label();
+  $('mute').onclick = () => { const m = d.classList.toggle('muted'); try { localStorage.setItem('jolly-jingle-muted', m ? 1 : 0); } catch {} label(); dispatchEvent(new Event('soundflip')); }; }</script>
 <script>/* A sky of scattered stars, and three depths of snow. Each depth is one drawing stacked twice, so it can fall forever without a seam. */
 { const w = innerWidth, h = innerHeight, k = Math.min(devicePixelRatio, 2), q = w * h / 1e6, dots = (c, n, a, b, warm) => { c.width = w * k; c.height = h * k; const g = c.getContext('2d'); g.scale(k, k); for (let i = 0; i < n; i++) { const r = a + (b - a) * Math.random(), x = Math.random() * w, y = r * 2 + Math.random() * (h - r * 4), d = g.createRadialGradient(x, y, 0, x, y, r * 1.7); d.addColorStop(0, warm && i % 3 === 0 ? '#ffe9b8' : '#fff'); d.addColorStop(.45, warm && i % 3 === 0 ? '#ffe9b8' : '#fff'); d.addColorStop(1, 'rgba(255,255,255,0)'); g.globalAlpha = .45 + .55 * Math.random(); g.fillStyle = d; g.beginPath(); g.arc(x, y, r * 1.7, 0, 7); g.fill(); } return c; };
   const v = s => document.querySelector('#veil ' + s); dots(v('.far'), 130 * q + 30, .5, 1); dots(v('.twinkle'), 34 * q + 12, .9, 1.7, 1);
-  for (const [s, n, a, b] of [['.a', 60, 1.1, 1.9], ['.b', 26, 1.9, 3.1], ['.c', 95, .6, 1.1]]) { const one = dots(document.createElement('canvas'), n * q + n / 4, a, b), two = one.cloneNode(); two.getContext('2d').drawImage(one, 0, 0); v(s).append(one, two); } }</script>
-<script>/* Hold the first words until their typeface is here, so they never change face mid-sentence. */
+  for (const [s, n, a, b] of [['.a', 60, 1.1, 1.9], ['.b', 26, 1.9, 3.1], ['.c', 95, .6, 1.1]]) { const one = dots(document.createElement('canvas'), n * q + n / 4, a, b), two = one.cloneNode(); two.getContext('2d').drawImage(one, 0, 0); v(s).append(one, two); }
+  // Among the powder, a few real snowflakes: four six-armed crystals, each falling, swaying and turning at its own pace. They are spread out in columns so they never bunch up.
+  const arms = ['M0 0V-10M0-4.500l2.600-2.600M0-4.500l-2.600-2.600M0-7.300l1.900-1.900M0-7.300l-1.900-1.900', 'M0 0V-10M0-6l3-2.200M0-6l-3-2.200M0-3l1.700-1.300M0-3l-1.700-1.300', 'M0-3V-10M0-3L2.600-1.500M0-6.400l2.200-2.200M0-6.400l-2.200-2.200', 'M0 0V-7M0-7l1.500-1.500L0-10l-1.500 1.500ZM0-3.600l2-1.800M0-3.600l-2-1.800'], R = Math.random, n = Math.round(Math.min(30, Math.max(13, w / 46)));
+  const order = [...Array(n).keys()].sort(() => R() - .5);
+  v('.flakes').innerHTML = order.map((c, i) => { const z = i % 5 === 0 ? 1 : i % 5 < 3 ? .5 : 0, size = 11 + z * 13 + R() * 5, t = 27 - z * 11 + R() * 5, at = (i + R() * .7) / n;
+    return `<i style="left:${((c + .15 + R() * .7) / n * 100).toFixed(1)}%;width:${size.toFixed(1)}px;--y:${(at * 100).toFixed(1)}%;opacity:${(.5 + z * .35).toFixed(2)};animation-duration:${t.toFixed(1)}s;animation-delay:${(-at * t).toFixed(1)}s"><svg viewBox="-11 -11 22 22" style="--sway:${(8 + R() * 16).toFixed()}px;--turn:${(i % 2 ? -1 : 1) * (50 + R() * 70 | 0)}deg;animation-duration:${(4.5 + R() * 4).toFixed(1)}s;animation-delay:${(-R() * 9).toFixed(1)}s" stroke-width="${z ? 1.05 : 1.35}">${[0, 60, 120, 180, 240, 300].map(a => `<path d="${arms[i % 4]}" transform="rotate(${a})"/>`).join('')}</svg></i>`; }).join(''); }</script>
+<script>/* Hold the title until their typeface is here, so they never change face mid-sentence. */
 { const d = document.documentElement, go = () => { if (!d.dataset.from) { d.dataset.from = performance.now(); d.classList.add('tell'); } }; document.fonts?.load('40px "IM Fell English"').then(go, go); setTimeout(go, 1200); }</script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
 <script src="music.js"></script>

@@ -1,18 +1,17 @@
 /* Ties the band to the village: audio mixing, buttons, keys and the painted backdrop. */
 {
-  const M = Music, $ = id => document.getElementById(id), sky = $('sky'), say = t => { clearTimeout(chorusT); chorus = false; drift?.cancel(); drift = null; if ($('say').textContent !== t) $('say').textContent = t; };
+  const root = document.documentElement, M = Music, $ = id => document.getElementById(id), sky = $('sky'), say = t => { clearTimeout(chorusT); chorus = false; drift?.cancel(); drift = null; if ($('say').textContent !== t) $('say').textContent = t; };
   // Everyone is playing: the news lingers, lifts away, and the greeting rises into its place.
   let chorus = false, chorusT = 0, drift = null;
   const glide = (from, to, ms, easing) => { const y = v => still.matches ? 'none' : `translateY(${v}px)`; return $('say').animate([{ opacity: from ? 0 : 1, transform: y(from) }, { opacity: to ? 0 : 1, transform: y(to) }], { duration: ms, easing, fill: 'both' }); };
   const allIn = () => { if (chorus) return; say('All instruments have joined!'); chorus = true; chorusT = setTimeout(() => { drift = glide(0, -10, 600, 'ease-in'); chorusT = setTimeout(() => { $('say').textContent = 'Merry Christmas to you!'; drift.cancel(); drift = glide(12, 0, 1000, 'cubic-bezier(.2, .8, .3, 1)'); chorusT = setTimeout(() => { drift?.cancel(); drift = null; }, 1050); }, 640); }, 2800); };
-  const TRI = 'M10 74V30L40 6L70 30V74Z', BELL = 'M10 74V32C10 20 22 26 22 16C24 8 32 5 40 5C48 5 56 8 58 16C58 26 70 20 70 32V74Z', STEP = 'M10 74V32H18V24H26V16H33V8H47V16H54V24H62V32H70V74Z', TOWER = 'M24 74V30L40 2L56 30V74Z';
   const band = [ // order on the page; level and left-right place in the mix
-    { p: 'drums', name: 'Drums', c: '#8fbba0', d: TRI, g: .95, pan: -.35 }, { p: 'sax', name: 'Sax', c: '#dc5a50', d: BELL, g: .95, pan: -.12 },
-    { p: 'piano', name: 'Piano', c: '#f4ddae', d: TRI, g: .85, pan: .1 }, { p: 'bass', name: 'Bass', c: '#5b9ba6', d: TRI, g: .95, pan: 0 },
-    { p: 'bells', name: 'Bells', c: '#dcc7a0', d: TOWER, g: .85, pan: .25 }, { p: 'vibes', name: 'Vibes', c: '#f3bb4c', d: STEP, g: .9, pan: .4 } ];
+    { p: 'drums', name: 'Drums', g: .95, pan: -.35 }, { p: 'sax', name: 'Sax', g: .95, pan: -.12 },
+    { p: 'piano', name: 'Piano', g: .85, pan: .1 }, { p: 'bass', name: 'Bass', g: .95, pan: 0 },
+    { p: 'bells', name: 'Bells', g: .85, pan: .25 }, { p: 'vibes', name: 'Vibes', g: .9, pan: .4 } ];
   const by = Object.fromEntries(band.map(b => [b.p, b])); band.forEach(b => { b.on = false; b.i = 0; });
-  $('band').innerHTML = band.map((b, i) => `<button type="button" id="b-${b.p}" data-p="${b.p}" aria-pressed="false" aria-keyshortcuts="${i + 1}" style="--c:${b.c};--i:${i}"><svg viewBox="0 0 80 76" aria-hidden="true">${b.p === 'piano' ? `<path class="ring" d="${b.d}"/>` : ''}<path class="wall" d="${b.d}"/><path class="cap" d="${b.d.replace(/^M(\d+) 74V/, 'M$1 ').replace(/V74Z$/, '')}"/>${b.p === 'bells' ? '<rect class="win" x="34" y="36" width="12" height="24" rx="6"/>' : '<rect class="win" x="23" y="38" width="13" height="19" rx="2"/><rect class="win" x="44" y="38" width="13" height="19" rx="2"/>'}</svg><span>${b.name}</span></button>`).join('');
-  $('b-piano').insertAdjacentHTML('beforeend', '<svg id="hand" viewBox="0 0 64 82" aria-hidden="true"><circle class="ripple" cx="23" cy="9" r="8"/><g class="mitt"><path d="M17 46V10a6 6 0 0 1 12 0V34c0-7 11-7 11 0c0-6 10-5 10 1c0-5 9-4 9 2v13c0 10-6 16-15 16H32c-6 0-9-3-12-8L8 45c-4-6 3-11 7-6l2 3Z"/><path class="crease" d="M29 34v9M40 35v8M50 37v7"/><rect x="26" y="64" width="33" height="13" rx="6"/></g></svg>');
+  // The village is the instrument. These buttons are its stand-ins for the keyboard and for screen readers.
+  $('band').innerHTML = band.map((b, i) => `<button type="button" id="b-${b.p}" data-p="${b.p}" aria-pressed="false" aria-keyshortcuts="${i + 1}">${b.name}</button>`).join('');
 
   // ---------- Backdrop: a painted night, rolling snow and frosted pines, all set out around the globe ----------
   const glints = [], still = matchMedia('(prefers-reduced-motion: reduce)'); let lane = 140;
@@ -69,10 +68,13 @@
 
   // ---------- Where the globe meets the snow ----------
   // Soft shadow under it, drawn below the globe; then snow banked against the stand, drawn over it. Both follow the stand as the view tilts.
-  let banked = '';
+  let banked = '', tinted = -1; const heap = document.createElement('canvas');
+  // Dark mode lays midnight over the painted hills; the bank in front of the stand takes exactly the same tint
+  let dim = root.classList.contains('dark') ? 1 : 0; const settle = el => { const g = el.getContext('2d'); tinted = dim; g.globalCompositeOperation = 'copy'; g.drawImage(heap, 0, 0); if (dim) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = `rgba(0,14,64,${.83 * dim})`; g.fillRect(0, 0, el.width, el.height); } g.globalCompositeOperation = 'source-over'; };
+  function dusk(dt) { const to = root.classList.contains('dark') ? 1 : 0; if (dim !== to) { dim = still.matches || Math.abs(to - dim) < .004 ? to : dim + (to - dim) * Math.min(1, dt * 3.2); } if ($('dusk').style.opacity !== String(dim)) $('dusk').style.opacity = dim; S?.dim(dim); }
   function shade(c) { if (!S) return; const f = S.foot(), k = Math.max(0, 1 - S.near * 3); if (!k || !(f.a > 0)) return; const b = $('globe').getBoundingClientRect(), z = b.width / innerWidth || 1; c.save(); c.translate(b.left, b.top); c.scale(z, z); c.globalAlpha = k; c.translate(f.x + f.a * .06, f.y + f.b * .3); c.scale(f.a * 1.42, f.b * 1.6); const q = c.createRadialGradient(0, 0, .5, 0, 0, 1); q.addColorStop(0, 'rgba(62,88,142,.62)'); q.addColorStop(.35, 'rgba(76,104,158,.36)'); q.addColorStop(.7, 'rgba(96,126,178,.12)'); q.addColorStop(1, 'rgba(110,140,190,0)'); c.fillStyle = q; c.fillRect(-1, -1, 2, 2); c.restore(); }
-  function bank() { if (!S) return; const el = $('drift'), k = Math.max(0, 1 - S.near * 3); el.style.opacity = k; if (!k) return; const f = S.foot(), w = innerWidth, h = innerHeight, dpr = Math.min(devicePixelRatio, 2), key = [f.x, f.y, f.a, f.b, w, h].map(v => v.toFixed(1)).join(); if (key === banked) return; banked = key;
-    if (el.width !== Math.round(w * dpr) || el.height !== Math.round(h * dpr)) { el.width = Math.round(w * dpr); el.height = Math.round(h * dpr); } const g = el.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
+  function bank() { if (!S) return; const el = $('drift'), k = Math.max(0, 1 - S.near * 3); el.style.opacity = k; if (!k) return; const f = S.foot(), w = innerWidth, h = innerHeight, dpr = Math.min(devicePixelRatio, 2), key = [f.x, f.y, f.a, f.b, w, h].map(v => v.toFixed(1)).join(); if (key === banked) { if (dim !== tinted) settle(el); return; } banked = key;
+    if (heap.width !== Math.round(w * dpr) || heap.height !== Math.round(h * dpr)) { heap.width = el.width = Math.round(w * dpr); heap.height = el.height = Math.round(h * dpr); } const g = heap.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
     const P = [[-2.3, .5], [-1.75, .27], [-1.4, .03], [-1.17, -.1], [-1, -.03], [-.88, .26], [-.74, .53], [-.58, .7], [-.4, .86], [-.2, .925], [0, .95], [.18, .955], [.38, .885], [.56, .75], [.72, .57], [.87, .29], [1, .01], [1.15, -.06], [1.36, .06], [1.72, .3], [2.3, .54]].map(([a, b]) => [f.x + a * f.a, f.y + b * f.b]);
     const body = d => { g.beginPath(); flow(g, P); const Q = P.map(([x, y]) => [x, y + d]).reverse(); g.lineTo(...Q[0]); for (const p of Q) g.lineTo(...p); g.closePath(); };
     const tone = g.createLinearGradient(f.x - f.a * 1.6, 0, f.x + f.a * 1.6, 0); tone.addColorStop(0, '#f3f7fc'); tone.addColorStop(.5, '#eaf1f9'); tone.addColorStop(1, '#e3ecf7'); g.fillStyle = tone;
@@ -80,33 +82,53 @@
     // The stand's shadow falls across the bank, then the crest catches the light
     g.globalCompositeOperation = 'source-atop'; g.globalAlpha = 1; g.save(); g.translate(f.x + f.a * .05, f.y + f.b * .3); g.scale(f.a * 1.3, f.b * 1.35); const q = g.createRadialGradient(0, 0, .35, 0, 0, 1); q.addColorStop(0, 'rgba(84,110,164,.5)'); q.addColorStop(.45, 'rgba(98,126,178,.3)'); q.addColorStop(1, 'rgba(120,148,196,0)'); g.fillStyle = q; g.fillRect(-1, -1, 2, 2); g.restore();
     g.lineCap = g.lineJoin = 'round'; g.strokeStyle = '#fff'; g.globalAlpha = .1; for (let i = 1; i <= 7; i++) { g.lineWidth = f.b * .035 * i; g.beginPath(); flow(g, P); g.stroke(); }
-    g.globalCompositeOperation = 'destination-in'; g.globalAlpha = 1; const m = g.createLinearGradient(f.x - f.a * 2.2, 0, f.x + f.a * 2.2, 0); m.addColorStop(0, 'rgba(0,0,0,0)'); m.addColorStop(.24, '#000'); m.addColorStop(.76, '#000'); m.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = m; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'source-over'; }
+    g.globalCompositeOperation = 'destination-in'; g.globalAlpha = 1; const m = g.createLinearGradient(f.x - f.a * 2.2, 0, f.x + f.a * 2.2, 0); m.addColorStop(0, 'rgba(0,0,0,0)'); m.addColorStop(.24, '#000'); m.addColorStop(.76, '#000'); m.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = m; g.fillRect(0, 0, w, h);
+    const n = g.createLinearGradient(0, h - Math.min(70, h * .09), 0, h); n.addColorStop(0, '#000'); n.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = n; g.fillRect(0, 0, w, h); // no hard edge when the stage stands further back
+    g.globalCompositeOperation = 'source-over'; settle(el); }
 
   // ---------- Scene ----------
   let S = null; const cue = {};
-  const fit = () => { lane = Math.max(document.querySelector('header').getBoundingClientRect().bottom, document.querySelector('nav').getBoundingClientRect().bottom) + 14; if (S) { const f = document.querySelector('footer').getBoundingClientRect(), n = document.querySelector('nav').getBoundingClientRect(); S.inset.top = innerWidth <= 860 ? n.bottom + 6 : 22; S.inset.bottom = innerHeight - f.top + 2; S.resize(); const v = S.view(); lane = Math.max(lane, v.y - v.R * .93); } paint(); };
+  // The globe takes all the room there is; its buttons sit on the snow just under the stand (beside it on a phone held sideways).
+  let crown = 0; const fit = () => { const w = innerWidth, h = innerHeight, shape = root.dataset.shape = Shape(), nav = document.querySelector('nav');
+    if (!document.body.classList.contains('in')) crown = document.querySelector('h1').getBoundingClientRect().bottom + 30; lane = crown + 14;
+    if (S) { const side = shape === 'side', tall = shape === 'tall', safe = parseFloat(getComputedStyle(nav).paddingBottom) || 0, gap = side ? 0 : Math.max(10, Math.min(22, h * .024)), rim = Math.max(10, Math.min(26, h * .028)) + safe, low = h - rim - (side ? 0 : 44 + gap), high = tall ? crown + 10 : side ? 10 : 20, q = S.inset;
+      q.top = high; q.bottom = h - low; for (let i = 0; i < 10; i++) { S.resize(); const v = S.view(), over = v.y - v.R - high; q.top -= over * .7; q.bottom += S.base() - low; if (h - q.top - q.bottom > h * 1.6) break; }
+      S.resize(); let v = S.view(), up = S.base() - low + Math.max(0, v.y - v.R - (S.base() - low) - high) * .5; q.top -= up; q.bottom += up; S.resize(); v = S.view(); // spare height is shared above and below
+      root.style.setProperty('--base', S.base() + gap + 'px'); lane = Math.max(lane, v.y - v.R * .93); } paint(); };
   // Building the globe holds up the page for a moment, so let the opening words appear first.
-  const root = document.documentElement; let scene = +root.dataset.scene, up = false, drawn = 0;
-  const raise = () => { try { S = GlobeScene($('globe'), { house: p => press(p), shake }); } catch (e) { console.warn(e); $('globe').remove(); } up = true; fit(); addEventListener('resize', () => { fit(); plinth(); }); document.fonts?.ready.then(fit); };
-  const curtain = () => !scene ? setTimeout(raise, 60) : root.dataset.from ? setTimeout(raise, Math.max(60, +root.dataset.from + 1050 - performance.now())) : setTimeout(curtain, 40); curtain();
+  let scene = +root.dataset.scene, up = false, drawn = 0;
+  const raise = () => { try { S = GlobeScene($('globe'), { house: p => press(p), shake, sky: (x, y) => hoho(x, y) }); } catch (e) { console.warn(e); $('globe').remove(); } up = true; fit(); addEventListener('resize', () => { fit(); plinth(); }); document.fonts?.ready.then(fit); };
+  const curtain = () => root.dataset.from ? setTimeout(raise, Math.max(60, +root.dataset.from + 1050 - performance.now())) : setTimeout(curtain, 40); curtain();
   const plinth = () => { if (S) { const f = S.foot(); if (f.y > 0) root.style.setProperty('--foot', f.y + f.b * .5 + 'px'); } }; // the stand stays put while the view draws nearer
 
   // ---------- Audio ----------
-  let ac = null, lim, master, bus, room, t0 = 0, running = false, muted = false, tuned = 0, lastPos = -1, stopT = 0; const buf = {};
-  const got = (name, d) => { if (buf[name]) return; try { const a = new AudioBuffer({ length: d.length, sampleRate: M.SR, numberOfChannels: 1 }); a.copyToChannel(d, 0); d = a; } catch {} buf[name] = d; if (name !== 'fill') tuned++; if (ac) load(name); if (by[name]?.on) { play(name); tell(); } };
-  const order = ['piano', 'drums', 'bass', 'sax', 'vibes', 'bells', 'fill'];
+  let ac = null, lim, master, bus, room, t0 = 0, running = false, muted = root.classList.contains('muted'), tuned = 0, lastPos = -1, stopT = 0; const buf = {};
+  const pair = name => name === 'overture' || name === 'shimmer' ? 2 : 1, pour = (a, d) => { const n = a.length; for (let c = 0; c < a.numberOfChannels; c++) a.copyToChannel(d.subarray(c * n, c * n + n), c); return a; };
+  const got = (name, d) => { if (buf[name]) return; const k = pair(name); try { d = pour(new AudioBuffer({ length: d.length / k, sampleRate: M.SR, numberOfChannels: k }), d); } catch {} buf[name] = d; if (by[name]) tuned++; if (ac) load(name); if (name === 'overture') prelude(); if (by[name]?.on) { play(name); tell(); } };
+  const order = ['piano', 'drums', 'bass', 'sax', 'vibes', 'bells', 'fill'], opening = ['overture', 'shimmer'];
   // If a worker is not allowed here, tune up on the page itself, one part at a time.
-  const here = () => { const n = order.find(n => !buf[n]); if (n) { got(n, n === 'fill' ? M.fill() : M.render(n)); setTimeout(here, 30); } };
-  try { const worker = new Worker('music.js'); worker.onmessage = e => got(e.data.name, e.data.d); worker.onerror = here; worker.postMessage(order); } catch { here(); }
-  const load = n => { const b = buf[n]; if (b instanceof Float32Array) { const a = ac.createBuffer(1, b.length, M.SR); a.copyToChannel(b, 0); buf[n] = a; } };
+  const here = () => { const n = [...opening, ...order].find(n => !buf[n]); if (n) { got(n, M.cook(n)); setTimeout(here, 30); } };
+  // Two workers side by side: one tunes the band, the other winds the music box.
+  try { for (const jobs of [opening, order]) if (jobs.length) { const worker = new Worker('music.js'); worker.onmessage = e => got(e.data.name, e.data.d); worker.onerror = here; worker.postMessage(jobs); } } catch { here(); }
+  const load = n => { const b = buf[n], k = pair(n); if (b instanceof Float32Array) buf[n] = pour(ac.createBuffer(k, b.length / k, M.SR), b); };
   function wake() { if (ac) { if (ac.state !== 'running') ac.resume(); return; }
-    ac = new (window.AudioContext || webkitAudioContext)(); master = ac.createGain(); lim = ac.createDynamicsCompressor(); lim.threshold.value = -9; lim.ratio.value = 5; lim.attack.value = .004; lim.release.value = .2;
+    ac = window.airwaves || new (window.AudioContext || webkitAudioContext)(); master = ac.createGain(); lim = ac.createDynamicsCompressor(); lim.threshold.value = -9; lim.ratio.value = 5; lim.attack.value = .004; lim.release.value = .2;
     bus = ac.createGain(); room = ac.createConvolver(); const wet = ac.createGain(); wet.gain.value = .3; bus.gain.value = 1; master.gain.value = muted ? 0 : 1.05;
     // A small wooden hall: decaying noise that darkens as it fades.
     const L = ac.sampleRate * 1.7 | 0, ir = ac.createBuffer(2, L, ac.sampleRate); for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let y = 0; for (let i = 0; i < L; i++) { const t = i / L, a = .55 * (1 - t) + .06; y += a * ((Math.random() * 2 - 1) - y); d[i] = y * Math.exp(-t * 5.5) * Math.min(1, i / 500); } } room.buffer = ir;
     bus.connect(master); bus.connect(room); room.connect(wet); wet.connect(master); master.connect(lim); const out = ac.createGain(); out.gain.value = .78; lim.connect(out); out.connect(ac.destination); lim.tap = out;
     for (const b of band) { b.gain = ac.createGain(); b.gain.gain.value = 0; const p = ac.createStereoPanner ? ac.createStereoPanner() : ac.createGain(); if (p.pan) p.pan.value = b.pan; b.gain.connect(p); p.connect(bus); }
     Object.keys(buf).forEach(load); ac.resume(); }
+  // The overture: a music box in a wide, dark hall. It plays once per visit, from the first tap until the first house wakes.
+  let act = 0, lull = null; // 0 not asked for yet, 1 wanted, 2 over for good
+  function prelude() { if (act !== 1 || lull || !ac || !(buf.overture instanceof AudioBuffer)) return; const now = ac.currentTime, out = ac.createGain(), mix = ac.createGain(), hall = ac.createConvolver(), wet = ac.createGain(), src = ac.createBufferSource();
+    const L = ac.sampleRate * 3.4 | 0, ir = ac.createBuffer(2, L, ac.sampleRate); for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let y = 0; for (let i = 0; i < L; i++) { const t = i / L; y += (.5 * (1 - t) ** 2 + .05) * ((Math.random() * 2 - 1) - y); d[i] = y * Math.exp(-t * 5) * Math.min(1, i / 1400); } } hall.buffer = ir;
+    wet.gain.value = .55; mix.connect(out); mix.connect(hall); hall.connect(wet); wet.connect(out); out.connect(master); src.buffer = buf.overture; src.loop = true; src.connect(mix);
+    out.gain.setValueAtTime(0, now); out.gain.linearRampToValueAtTime(.95, now + 3); src.start(now + .03); lull = { out, mix, src }; }
+  function shimmer() { if (!lull || !(buf.shimmer instanceof AudioBuffer)) return; const s = ac.createBufferSource(); s.buffer = buf.shimmer; s.connect(lull.mix); s.start(); }
+  function hushPrelude() { act = 2; if (!lull) return; const g = lull.out.gain, now = ac.currentTime, v = g.value; g.cancelScheduledValues(now); g.setValueAtTime(v, now); g.linearRampToValueAtTime(0, now + 1); lull.src.stop(now + 1.1); const { out } = lull; setTimeout(() => out.disconnect(), 1300); lull = null; }
+  document.addEventListener('visibilitychange', () => { if (act === 1 && ac) document.hidden ? ac.suspend() : ac.resume(); });
+  addEventListener('pointerdown', () => { if (ac && ac.state !== 'running') ac.resume(); }, { passive: true });
   const nextBeat = () => t0 + Math.ceil((ac.currentTime + .03 - t0) / M.SPB) * M.SPB;
   function source(b) { b.src = ac.createBufferSource(); b.src.buffer = buf[b.p]; b.src.loop = true; b.src.connect(b.gain); const now = ac.currentTime + .02; if (t0 >= now) b.src.start(t0); else b.src.start(now, (now - t0) % (M.N / M.SR)); }
   function play(p) { const b = by[p]; if (!buf[p] || !ac) return; clearTimeout(stopT); let at;
@@ -120,7 +142,7 @@
   function windDown() { if (!ac || !running) return band.forEach(b => toggle(b.p, false)); clearTimeout(stopT); const now = ac.currentTime + .02, order = ['bells', 'sax', 'vibes', 'piano', 'drums', 'bass'].map(p => by[p]).filter(b => b.on); wind = { at: now, timers: [] };
     band.forEach(b => { if (b.src) { b.src.playbackRate.setValueAtTime(1, now); b.src.playbackRate.linearRampToValueAtTime(SLOW, now + WIND); } });
     order.forEach((b, i) => { const g = b.gain.gain, from = i * .5; g.cancelScheduledValues(now); g.setTargetAtTime(0, now + from, 1.05); wind.timers.push(setTimeout(() => { b.on = false; $('b-' + b.p).setAttribute('aria-pressed', false); S?.set(b.p, false); }, (from + 1.5) * 1000)); });
-    wind.timers.push(setTimeout(() => { endWind(); tell(); }, WIND * 1000)); $('all').textContent = 'Wake everyone'; say('Good night, everyone…'); }
+    wind.timers.push(setTimeout(() => { endWind(); tell(); }, WIND * 1000)); $('all').classList.remove('night'); say('Good night, everyone…'); }
   // Clears the stage, also when someone wakes a house mid-goodnight: what is still sounding slips away underneath.
   function endWind() { if (!wind) return; wind.timers.forEach(clearTimeout); wind = null; running = false; const now = ac.currentTime;
     band.forEach(b => { b.on = false; b.from = Infinity; $('b-' + b.p).setAttribute('aria-pressed', false); S?.set(b.p, false); if (b.src) { const tail = ac.createGain(); tail.gain.value = b.gain.gain.value; tail.gain.setTargetAtTime(0, now, .06); tail.connect(bus); b.src.disconnect(); b.src.connect(tail); b.src.stop(now + .5); b.src = null; } b.gain.gain.cancelScheduledValues(0); b.gain.gain.setValueAtTime(0, now); }); }
@@ -128,8 +150,10 @@
   // ---------- Playing the village ----------
   const list = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a.at(-1);
   const mouse = matchMedia('(hover: hover) and (pointer: fine)'), who = { drums: 'drums join', sax: 'saxophone joins', piano: 'piano joins', bass: 'double bass joins', bells: 'church bells join', vibes: 'vibraphone joins' }; let newest = null;
-  function tell() { const o = band.filter(b => b.on), left = 6 - o.length; $('all').textContent = o.length === 6 ? 'Good night' : 'Wake everyone';
-    if (o.some(b => !buf[b.p])) say('Tuning up…'); else if (!o.length) say(`${mouse.matches ? 'Click' : 'Tap'} a house to begin.`); else if (!left) allIn(); else if (newest && by[newest].on) say(`The ${who[newest]} the concert!`); else say(`${list(o.map(b => b.name))} playing, ${left} still asleep`); }
+  // Nobody has touched a house for eight seconds: the news makes way for an invitation. The next change of words cancels it.
+  const nudge = () => { chorusT = setTimeout(() => { drift = glide(0, -8, 400, 'ease-in'); chorusT = setTimeout(() => { $('say').textContent = `${mouse.matches ? 'Click' : 'Tap'} on another house!`; drift.cancel(); drift = glide(8, 0, 600, 'cubic-bezier(.2, .8, .3, 1)'); }, 420); }, 8000); };
+  function tell() { const o = band.filter(b => b.on), left = 6 - o.length; $('all').classList.toggle('night', !left);
+    if (o.some(b => !buf[b.p])) say('Tuning up…'); else if (!o.length) say(`${mouse.matches ? 'Click' : 'Tap'} a house to begin.`); else if (!left) allIn(); else if (newest && by[newest].on) { say(`The ${who[newest]} the concert!`); nudge(); } else say(`${list(o.map(b => b.name))} playing, ${left} still asleep`); }
   function toggle(p, v = !by[p].on) { const b = by[p]; if (b.on === v) return; wake(); b.on = v; $('b-' + p).setAttribute('aria-pressed', v); S?.set(p, v); v ? play(p) : hush(p); newest = v ? p : null; tell(); if (v && band.every(x => x.on)) finale(); }
   const press = p => { if (!up) return; if (scene < 4) begin(); stopParade(); endWind(); toggle(p); };
   let parade = []; const stopParade = () => { parade.forEach(clearTimeout); parade = []; };
@@ -138,26 +162,44 @@
   let lastShake = -9; function shake() { const n = performance.now() / 1000; if (n - lastShake < 1.2) return; lastShake = n; wake(); S?.shake(); if (!(buf.fill instanceof AudioBuffer)) return;
     const s = ac.createBufferSource(), g = ac.createGain(), at = running ? nextBeat() : ac.currentTime + .02; s.buffer = buf.fill; g.gain.value = running ? .7 : .55; s.connect(g); g.connect(master); g.connect(room); s.start(at);
     if (running) { const b = bus.gain; b.cancelScheduledValues(ac.currentTime); b.setTargetAtTime(.4, at, .06); b.setTargetAtTime(1, at + M.SPB * 4 - .02, .03); } }
-  function mute() { muted = !muted; $('mute').setAttribute('aria-pressed', muted); $('mute').textContent = muted ? 'Unmute' : 'Mute'; if (ac) master.gain.setTargetAtTime(muted ? 0 : 1.05, ac.currentTime, .02); }
+  addEventListener('soundflip', () => { muted = root.classList.contains('muted'); if (ac) master.gain.setTargetAtTime(muted ? 0 : 1.05, ac.currentTime, .02); });
   function zoom() { S?.zoom(S.zoomed ? 0 : 1); }
   $('band').addEventListener('click', e => { const b = e.target.closest('button'); if (b) press(b.dataset.p); });
-  $('band').addEventListener('focusin', e => S?.focus(e.target.matches(':focus-visible') ? e.target.dataset.p : null)); $('band').addEventListener('focusout', () => S?.focus(null));
-  $('all').onclick = everyone; $('shake').onclick = shake; $('mute').onclick = mute; $('zoom').onclick = zoom;
+  let aimed = null; const aim = p => { aimed = p; S?.focus(p); };
+  $('band').addEventListener('focusin', e => aim(e.target.matches(':focus-visible') ? e.target.dataset.p : null)); $('band').addEventListener('focusout', () => aim(null));
+  $('all').onclick = everyone; $('shake').onclick = shake; $('zoom').onclick = zoom;
   addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey || e.altKey || e.repeat && !e.key.startsWith('Arrow')) return; const k = e.key.toLowerCase(), i = '123456'.indexOf(k);
+    if ((k === 'enter' || k === ' ') && e.target.closest?.('button')) return; if (k === 'm') return $('mute').click(); if (k === 'd' && scene > 1) return $('dark').click();
     if (scene < 3) { if (k === 'escape' || k === 'enter' || k === ' ') skip(); else if (i >= 0 && k && ready()) press(band[i].p); return; }
     if (scene < 4 && i < 0 && !k.startsWith('arrow')) return; // the other keys arrive with their buttons
-    if (i >= 0 && k) press(band[i].p); else if (k === 's') shake(); else if (k === 'm') mute(); else if (k === 'z') zoom(); else if (k === 'e') everyone(); else if (k === 'arrowleft') S?.turn(-.8); else if (k === 'arrowright') S?.turn(.8); });
+    if (i >= 0 && k) press(band[i].p); else if (k === 's') shake(); else if (k === 'z') zoom(); else if (k === 'e') everyone(); else if (k === 'arrowleft') S?.turn(-.8); else if (k === 'arrowright') S?.turn(.8); });
 
   // ---------- Night sky: twinkling stars, and Santa passing every 20 seconds ----------
   const deer = (x, y, lead) => `<g transform="translate(${x} ${y})" fill="#bd7d4d" stroke-linecap="round" stroke-linejoin="round"><g fill="none" stroke="#a5673b" stroke-width="2.6"><path class="leg fore" d="M25 26L33 30L31 36M24 27L29 34L26 38"/><path class="leg hind" d="M11 26L4 30L1 35M13 27L8 34L4 37"/></g><ellipse cx="18" cy="23.5" rx="11.5" ry="5.6"/><path d="M22 21L31 9L36 13L29 27Z"/><ellipse cx="36" cy="11.5" rx="5.6" ry="3.1" transform="rotate(16 36 11.5)"/><path d="M31 9L26 9L30 12Z"/><circle cx="6.5" cy="20" r="2.2" fill="#fff3dc"/><path d="M32 9C30 5 31 2 28 -1M31 5L35 0M30.5 4L25.500 3" fill="none" stroke="#f4e0b8" stroke-width="1.5"/><path d="M25 17L31 22" stroke="#d3262c" stroke-width="2.6"/><circle cx="36" cy="10.500" r=".8" fill="#1d2536"/><circle cx="41.300" cy="13" r="${lead ? 2.3 : 1.3}" fill="${lead ? '#ff4038' : '#1d2536'}"/></g>`;
   $('santa').innerHTML = [[-6, 50, 1.6], [-15, 57, 1.1], [-22, 47, 1.4], [-33, 55, .9], [-41, 60, 1.2], [-54, 53, .8], [-65, 61, .9]].map(([x, y, r], i) => `<circle class="dust" cx="${x}" cy="${y}" r="${r}" fill="#ffe6a1" style="animation-delay:${-i * .37}s"/>`).join('')
-    + '<path d="M54 31Q75 41 108 34L252 27" fill="none" stroke="#e9b23c" stroke-width="1.2"/>'
+    + '<path d="M54 31C74 39 90 31 108 30.500S138 36 156 35.500S186 27 204 26.500S236 32 252 31.500" fill="none" stroke="#e9b23c" stroke-width="1.2"/>'
     + '<path d="M11 44C5 28 14 22 19 18L26 18C32 24 35 34 32 44Z" fill="#a8743f"/><path d="M18 20H27" stroke="#f3cf78" stroke-width="2"/>'
     + '<ellipse cx="42" cy="34" rx="9" ry="11" fill="#dc3038"/><circle cx="43.500" cy="20" r="5.200" fill="#f3c9a5"/><path d="M38 20Q43 24 49 21Q50 30 43 31Q37 29 38 20Z" fill="#fff"/><circle cx="46" cy="18.800" r=".7" fill="#1d2536"/><path d="M38 17L49 17Q46 7 37 8Q32 9 31 14Q35 12 38 17Z" fill="#dc3038"/><rect x="37" y="15" width="13" height="3" rx="1.500" fill="#fff"/><circle cx="31" cy="14" r="2.200" fill="#fff"/>'
-    + '<path d="M42 32L53 31" stroke="#c9252d" stroke-width="4.500" stroke-linecap="round"/><circle cx="54" cy="31" r="2.500" fill="#fff"/>'
+    + '<g class="arm"><path d="M42 32L53 31" stroke="#c9252d" stroke-width="4.500" stroke-linecap="round"/><circle cx="54" cy="31" r="2.500" fill="#fff"/></g>'
     + '<path d="M18 53V60M50 53V60M4 60H58Q69 60 68 51" fill="none" stroke="#e9b23c" stroke-width="2.200" stroke-linecap="round"/><path d="M5 32Q4 52 16 54H51Q63 54 65 38Q58 43 51 41H24Q16 40 14 30Q8 27 5 32Z" fill="#a8182a" stroke="#f3cf78" stroke-width="1.500" stroke-linejoin="round"/>'
-    + [80, 128, 176, 224].map((x, i) => deer(x, 16 - i * 2, i === 3)).join('');
-  const FLY = 9, EVERY = 20; let born = Infinity;
+    + [80, 128, 176, 224].map((x, i) => `<g class="bob" style="animation-delay:${-i * .45}s">${deer(x, 16 - i * 2 + (i % 2 ? 3.6 : -3.6), i === 3)}</g>`).join('');
+  const FLY = 10.6, EVERY = 21.6; let born = Infinity;
+  // Tap Santa: he waves, and a present floats down under a little parachute and settles in the snow
+  let lastGift = -9999; let gifts = 0;
+  // Kraft-paper wrappings: cream, dusty blue, spotted red, starry mustard and forest green. Each: paper, ribbon, pattern, ribbon both ways
+  const spots = [[11, 53], [14.5, 60], [24.5, 53], [28, 60], [11, 61.5], [29.5, 53.5]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r=".8" fill="#f6dcae"/>`).join(''), stars = [[12.5, 55], [27, 54], [13, 61], [28, 61]].map(([x, y]) => `<path d="M${x - 1.7} ${y}h3.400M${x} ${y - 1.7}v3.400M${x - 1.1} ${y - 1.1}l2.200 2.200M${x + 1.1} ${y - 1.1}l-2.200 2.200" stroke="#fbecc4" stroke-width=".55"/>`).join('');
+  const PAPER = [['#f1e8d2', '#c5413a', ''], ['#4a738d', '#c5413a', ''], ['#cb4a41', '#e2cb98', spots, 1], ['#d29f3a', '#1f5c3e', stars], ['#2d6e4a', '#c5413a', '', 1]];
+  function hoho(x, y) { const el = $('santa'); if (el.style.visibility !== 'visible' || S?.zoomed) return; const b = el.getBoundingClientRect(), k = b.width / 275, now = performance.now(); if (x < b.left - 14 || x > b.right + 14 || y < b.top - 16 || y > b.bottom + 16 || now - lastGift < 900) return;
+    el.classList.remove('wave'); void el.getBoundingClientRect(); el.classList.add('wave'); clearTimeout(hoho.t); hoho.t = setTimeout(() => el.classList.remove('wave'), 2400); lastGift = now;
+    const w = innerWidth, h = innerHeight, v = S.view(), x0 = b.left + 22 * k, y0 = b.top + 40 * k, nav = document.querySelector('nav').getBoundingClientRect(), tall = Shape() === 'tall';
+    // It comes down beside the globe, or on a phone in the snow below the buttons
+    const wide = v.R * 1.2, side = x0 < v.x ? -1 : 1, x1 = tall ? Math.max(30, Math.min(w - 30, x0 + 26)) : Math.max(24, Math.min(w - 24, Math.abs(x0 + 30 - v.x) < wide ? v.x + side * wide : x0 + 30)), y1 = tall ? Math.min(h - 14, nav.bottom + 44) : Math.min(h - 20, v.y + v.R * 1.13), [box, bow, print, cross] = PAPER[gifts++ % 5];
+    const gift = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); gift.setAttribute('class', 'gift'); gift.setAttribute('viewBox', '0 0 40 66'); gift.setAttribute('aria-hidden', 'true');
+    gift.innerHTML = `<g class="chute"><path d="M4 19 15 42M36 19 25 42M20 19V40" fill="none" stroke="#f3e6c8" stroke-width=".9"/><path d="M3 20C3 7 11 2 20 2S37 7 37 20Q31 16 26 20Q20 16 14 20Q9 16 3 20Z" fill="#fff6e6"/><path d="M14 20C13 11 16 4 20 2C24 4 27 11 26 20Q20 16 14 20Z" fill="#d3303a"/></g><g stroke-linejoin="round" stroke-linecap="round"><rect x="8.500" y="46" width="23" height="18.500" rx="1.300" fill="${box}"/>${print}${cross ? `<path d="M8.500 56.500h23" stroke="${bow}" stroke-width="3" stroke-linecap="butt"/>` : ''}<path d="M25.500 46h4.700q1.300 0 1.300 1.300v15.900q0 1.300-1.300 1.300h-4.700Z" fill="rgba(14,20,50,.17)"/><rect x="7.300" y="43" width="25.400" height="6" rx="1.200" fill="${box}"/><path d="M25.500 43h6q1.200 0 1.200 1.200v3.600q0 1.200-1.200 1.200h-6Z" fill="rgba(14,20,50,.13)"/><path d="M8 49.400h24" stroke="rgba(14,20,50,.24)" stroke-width=".8"/><path d="M18 43V64.500" stroke="${bow}" stroke-width="3.800" stroke-linecap="butt"/><path d="M17 42 12.500 47.500 14.800 47.300 15.800 49.300 18.500 43ZM19 42 23.500 47.500 21.300 47.300 20.200 49.300 17.500 43Z" fill="${bow}"/><path d="M18 42.500C11 43.500 8.500 36.500 12 35.500S17 38.500 18 42.500C19 38.500 20.500 34.500 24 35.500S25 43.500 18 42.500Z" fill="${bow}"/><path d="M17 41.500C13.500 41 12 38.500 13 37.800S16 39.500 17 41.500M19 41.500C22.500 41 24 38.500 23 37.800S20 39.500 19 41.500" fill="rgba(14,20,50,.2)"/><rect x="16.200" y="40.300" width="3.600" height="3.400" rx="1.100" fill="${bow}" stroke="rgba(14,20,50,.22)" stroke-width=".5"/></g>`;
+    document.querySelector('header').before(gift); const T = 2400 + (y1 - y0) * 2.6, at = u => { const q = u * u * (3 - 2 * u), sway = Math.sin(u * 11) * (1 - u); return `translate(${x0 + (x1 - x0) * q + sway * 13}px,${y0 + (y1 - y0) * (u * .82 + u * u * .18)}px) translate(-50%,-100%) rotate(${sway * 9}deg) scale(${.55 + .45 * Math.min(1, u * 6)})`; };
+    gift.animate(Array.from({ length: 31 }, (_, i) => ({ transform: at(i / 30) })), { duration: T, fill: 'forwards' }); const chute = gift.querySelector('.chute');
+    chute.animate([{ transform: 'scale(.1)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 500, delay: 120, easing: 'cubic-bezier(.2, .8, .3, 1)', fill: 'both' }); chute.animate([{ transform: 'none', opacity: 1 }, { transform: 'scale(1.1, .15)', opacity: 0 }], { duration: 600, delay: T, easing: 'ease-in', fill: 'forwards' });
+    gift.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 1200, delay: T + 6000, fill: 'forwards' }).onfinish = () => gift.remove(); }
   function night(t) { const c = $('stars').getContext('2d'), el = $('santa'), w = innerWidth, h = innerHeight; c.clearRect(0, 0, w, h); shade(c);
     // Small stars pulse and now and then flare into a cross; the golden sparkles swell and shrink.
     glints.forEach((g, i) => { const wave = still.matches ? .6 : .5 + .5 * Math.sin(t * g.s * 1.7 + g.p), { x, y, z } = g;
@@ -166,38 +208,40 @@
       if (i % 4 === 0 && !still.matches) { const a = wave ** 10, l = z * 4.2 * a; if (a > .05) { c.lineWidth = .9; c.globalAlpha = a * .8; c.beginPath(); c.moveTo(x - l, y); c.lineTo(x + l, y); c.moveTo(x, y - l); c.lineTo(x, y + l); c.stroke(); } } }); c.globalAlpha = 1;
     if (still.matches) { el.style.visibility = 'hidden'; return; }
     const s = t - born, u = !(s >= 0) ? 2 : s % EVERY / FLY; el.style.visibility = u < 1 ? 'visible' : 'hidden'; if (u >= 1) return;
-    // A shallow arc, nose up on the way in and down on the way out
-    const W = Math.max(185, Math.min(290, w * .21)), span = w + W * 1.3, A = Math.min(64, h * .08), slope = Math.atan(-A * Math.PI * Math.cos(Math.PI * u) / span);
-    el.style.transform = `translate(${u * span - W}px,${lane + A * (1 - Math.sin(Math.PI * u)) + Math.sin(t * 2.6) * 2.5}px) rotate(${slope}rad)`; }
+    // One even bow across the sky, like a rainbow: it keeps bending all the way, climbing in, level over the globe, and diving out
+    const W = Math.max(185, Math.min(290, w * .21)), span = w + W * 1.3, A = Math.min(h * .3, span * .15), v = 2 * u - 1, slope = Math.atan(4 * A * v / span);
+    el.style.transform = `translate(${u * span - W}px,${lane + A * v * v + Math.sin(t * 2.6) * 2.5}px) rotate(${slope}rad)`; }
 
-  // ---------- The opening: a story in five scenes ----------
-  // 0 returning visitor · 1 somewhere inside a snow globe · 2 a concert awaits · 3 the invitation · 4 the concert
-  let since = 0, quiet = 0, eager = false; const ready = () => up && drawn > 3 && tuned >= 6;
-  function show(n) { scene = n; since = performance.now(); root.dataset.scene = n; if (n >= 3) { try { sessionStorage.setItem('jolly-jingle-story', 'told'); } catch {} quiet = since; tell(); } if (n === 4) born = since / 1000 + (told ? 3 : 18); } // on a first visit Santa saves his entrance for the finale, unless it is long in coming
-  const told = !scene;
-  function skip() { eager = true; if (scene < 3 && ready()) show(3); }
+  // ---------- The opening: a story in four scenes ----------
+  // 1 somewhere inside a snow globe · 2 a concert awaits · 3 the invitation · 4 the concert
+  let since = 0, quiet = 0, eager = !!root.dataset.hurry; const ready = () => up && drawn > 3 && tuned >= 6;
+  function show(n) { scene = n; since = performance.now(); root.dataset.scene = n; if (n >= 3) { try { localStorage.setItem('jolly-jingle-story', 'told'); } catch {} quiet = since; tell(); } if (n === 4) born = since / 1000 + (told ? 3 : 18); } // on a first visit Santa saves his entrance for the finale, unless it is long in coming
+  const told = root.classList.contains('told');
+  const opened = () => +root.dataset.open || 0;
+  function unwrap() { if (!opened() || act) return; act = 1; wake(); prelude(); } addEventListener('unwrap', unwrap); unwrap();
+  // Skip on the opening screen (for anyone who has seen the story) goes straight to the village; elsewhere a tap skips once the words have had a moment
+  function skip(e) { if (!opened() || !root.dataset.hurry && performance.now() - opened() < 900) return; eager = true; if (scene === 1) root.dataset.hurry = 1; }
   $('intro').addEventListener('click', skip);
   const stir = () => { if (!root.classList.contains('beckon')) quiet = performance.now(); }; for (const e of ['pointermove', 'pointerdown', 'keydown']) addEventListener(e, stir, { passive: true });
   // The first house: every hint goes at once, the title slips to its corner and the view draws in.
-  function begin() { root.classList.remove('beckon'); S?.invite(0); $('b-piano').style.removeProperty('--g'); show(4); if (innerWidth <= 860 || still.matches) return root.classList.remove('centre'); root.classList.add('turning'); setTimeout(() => root.classList.remove('centre', 'turning'), 260); }
+  function begin() { hushPrelude(); root.classList.remove('beckon'); S?.invite(0); show(4); if (Shape() === 'tall' || still.matches) return root.classList.remove('centre'); root.classList.add('turning'); setTimeout(() => root.classList.remove('centre', 'turning'), 260); }
   function direct(now) { if (up) drawn++; if (drawn < 4) return; if (drawn === 4) plinth();
-    if (scene === 0) { if (tuned < 6 && now < 1200) return; root.classList.remove('centre'); show(4); }
-    else if (scene === 1) { if (now - root.dataset.from > 2600) show(2); }
+    if (scene === 1) { if (opened() && !root.dataset.hurry && now - opened() > 3500) { show(2); shimmer(); } }
     else if (scene === 2) { if (now - since > 2700 && (tuned >= 6 || now - since > 12000)) show(3); }
-    else if (scene === 3) { const g = still.matches ? .8 : Math.min(1, Math.max(0, (now - since - 1300) / 700)) * (.5 - .5 * Math.cos((now - since - 1300) / 1000 * 2.7)); S?.invite(g); $('b-piano').style.setProperty('--g', g.toFixed(3)); if (now - quiet > 4000) root.classList.add('beckon'); }
-    if (scene < 3 && ready()) { root.classList.add('ready'); if (eager) show(3); } }
+    else if (scene === 3) { const g = still.matches ? .8 : Math.min(1, Math.max(0, (now - since - 1300) / 700)) * (.5 - .5 * Math.cos((now - since - 1300) / 1000 * 2.7)); S?.invite(g); if (S) { const b = $('globe').getBoundingClientRect(), q = b.width / innerWidth, [x, y] = S.spot('piano'); $('hand').style.transform = `translate(${b.left + x * q}px,${b.top + y * q}px)`; } if (now - quiet > 4000) root.classList.add('beckon'); }
+    if (scene < 3 && ready()) { root.classList.add('ready'); if (eager && now - opened() > 650) show(3); } }
   // The finale: Santa, and gold dust all around the glass
   function finale() { const t = performance.now() / 1000; S?.celebrate();
     const u = t < born ? 9 : (t - born) % EVERY / FLY; if (u > 1) born = t + .3; else if (u > .3) setTimeout(() => { born = performance.now() / 1000; }, (1 - u) * FLY * 1000 + 250); } // already late in a pass: finish it, then come round again
 
   // ---------- Every frame: read the song position, move whoever just played ----------
   const LEN = M.BEATS * M.SPB; let prev = performance.now(), shown = null;
-  function tick(now) { const dt = Math.max(.001, (now - prev) / 1000); prev = now; let beat = 0; direct(now); night(now / 1000);
+  function tick(now) { const dt = Math.max(.001, (now - prev) / 1000); prev = now; let beat = 0; direct(now); dusk(dt); night(now / 1000);
     if (running && ac) { const lat = ac.outputLatency || ac.baseLatency || 0, t = ac.currentTime - lat, e = wind ? Math.max(0, t - wind.at) : 0, el = t - t0 - (1 - SLOW) * e * e / (2 * WIND), pos = (el % LEN + LEN) % LEN; beat = Math.max(0, el / M.SPB);
       if (t >= t0) { for (const b of band) if (b.on && t >= b.from) for (const n of M.parts[b.p]) if (lastPos <= pos ? n[4] > lastPos && n[4] <= pos : n[4] > lastPos || n[4] <= pos) { S?.note(b.p, n); cue[b.p] = (cue[b.p] || 0) + 1; } lastPos = pos; } }
-    if (S) { S.step(dt, now / 1000, beat); bank(); const h = S.hover; if (h !== shown) { shown = h; $('tag').style.opacity = h ? 1 : 0; if (h) $('tag').textContent = { sax: 'Saxophone', bass: 'Double bass', vibes: 'Vibraphone', bells: 'Bells' }[h] || by[h].name; } if (h) { const b = $('globe').getBoundingClientRect(), q = b.width / innerWidth, [ax, ay] = S.anchor(h), x = b.left + ax * q, y = b.top + ay * q; $('tag').style.transform = `translate(${x}px,${Math.max(30, y)}px) translate(-50%,-50%)`; }
-      const z = String(S.zoomed); if ($('zoom').getAttribute('aria-pressed') !== z) { $('zoom').setAttribute('aria-pressed', z); document.body.classList.toggle('in', S.zoomed); $('zoom').textContent = S.zoomed ? 'Step back' : 'Step inside'; } }
+    if (S) { S.step(dt, now / 1000, beat); bank(); const h = S.hover || aimed; if (h !== shown) { shown = h; $('tag').style.opacity = h ? 1 : 0; if (h) $('tag').textContent = { sax: 'Saxophone', bass: 'Double bass', vibes: 'Vibraphone', bells: 'Bells' }[h] || by[h].name; } if (h) { const b = $('globe').getBoundingClientRect(), q = b.width / innerWidth, [ax, ay] = S.anchor(h), x = b.left + ax * q, y = b.top + ay * q; $('tag').style.transform = `translate(${x}px,${Math.max(30, y)}px) translate(-50%,-50%)`; }
+      const z = String(S.zoomed); if ($('zoom').getAttribute('aria-pressed') !== z) { $('zoom').setAttribute('aria-pressed', z); document.body.classList.toggle('in', S.zoomed); } }
     requestAnimationFrame(tick); }
   tell(); requestAnimationFrame(tick);
-  window.__band = { get S() { return S; }, get scene() { return scene; }, get out() { return [ac, lim?.tap]; }, band, cue, state: () => ({ running, tuned, ac: ac?.state, t: ac?.currentTime, bufs: Object.keys(buf) }) };
+  window.__band = { get S() { return S; }, get scene() { return scene; }, get out() { return [ac, lim?.tap]; }, get prelude() { return [act, lull?.out.gain.value]; }, get inset() { return S.inset; }, band, cue, state: () => ({ running, tuned, ac: ac?.state, t: ac?.currentTime, bufs: Object.keys(buf) }) };
 }

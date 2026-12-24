@@ -151,6 +151,7 @@ window.GlobeScene = function (canvas, on) {
   const keyT = tex(cv(64, 64, g => { const r = g.createRadialGradient(32, 32, 4, 32, 32, 32); r.addColorStop(0, '#fff'); r.addColorStop(.6, '#ffd98a'); r.addColorStop(1, '#000'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); }));
   const keys = [[.55, .55], [-.5, 1.57], [.5, 1.57], [-.45, 2.41], [.45, 2.41], [0, 3.12]].map(([x, y]) => { const m = mesh(new T.PlaneGeometry(.66, .78), new T.MeshBasicMaterial({ map: keyT, transparent: true, opacity: 0, blending: T.AdditiveBlending, depthWrite: false }), x, y, .03, parts.piano.body, false); return m; });
   // A thread of gold round the Piano house, for the very first invitation
+  let gloom = 0; const dayC = new T.Color('#bcd3ff'), duskC = new T.Color('#8fb0ff');
   let call = 0; const thread = (() => { const P = parts.piano, k = .1, path = new T.CurvePath(), p = [[-P.w / 2 - k, .02], [-P.w / 2 - k, P.h - .1], [0, P.H + .2], [P.w / 2 + k, P.h - .1], [P.w / 2 + k, .02]].map(([x, y]) => new T.Vector3(x, y, .2)); for (let i = 1; i < p.length; i++) path.add(new T.LineCurve3(p[i - 1], p[i]));
     const G = new T.Group(); for (const [r, o] of [[.04, 1], [.12, .24]]) { const m = mesh(new T.TubeGeometry(path, 120, r, 8), new T.MeshBasicMaterial({ color: '#ffc53d', transparent: true, opacity: 0, depthWrite: false }), 0, 0, 0, G, false); m.full = o; } G.visible = false; P.body.add(G); return G; })();
   // Vibraphone: a string of coloured bulbs along the stepped gable.
@@ -197,14 +198,34 @@ window.GlobeScene = function (canvas, on) {
     L.forEach(([t, R, a, len, wid, j], i) => { const pitch = .62 + t * .42 + j, q = R - len * Math.cos(pitch) * .95; d.position.set(Math.sin(a) * q, tipY(t) + len * Math.sin(pitch), Math.cos(a) * q); d.rotation.set(pitch, a, j * 2); d.scale.set(wid, len * .55, len); d.updateMatrix(); im.setMatrixAt(i, d.matrix); im.setColorAt(i, c.set(['#2a7253', '#266a4c', '#2e7858', '#286e50'][i % 4])); });
     im.castShadow = im.receiveShadow = true; big.add(im); const top = mesh(new T.ConeGeometry(.12, .5, 16), pine, 0, 2.74, 0, big); }
   const spot = (i, n, pad) => { const t = (i + .5) / n * .93, a = i * 2.39996, q = reach(t) * pad; return [Math.sin(a) * q, tipY(t) + .1, Math.cos(a) * q]; };
-  { const put = (geo, mat, list, tint) => { const im = new T.InstancedMesh(geo, mat, list.length), d = new T.Object3D(), c = new T.Color(); d.rotation.order = 'YXZ'; list.forEach(([p, sz, a, tilt], i) => { d.position.set(...p); d.rotation.set(tilt || 0, a || 0, i); d.scale.setScalar(sz); d.updateMatrix(); im.setMatrixAt(i, d.matrix); im.setColorAt(i, c.set(tint[i % tint.length])); }); im.castShadow = true; big.add(im); };
-    const all = Array.from({ length: 66 }, (_, i) => i), at = (i, pad) => spot(i, 66, pad), ang = i => i * 2.39996;
-    put(new T.SphereGeometry(1, 18, 14), new T.MeshPhongMaterial({ color: '#fff', shininess: 70, specular: '#8a7050' }), all.filter(i => i % 3 === 0).map(i => [at(i, 1.0), .085 - i * .0004]), ['#d8202a', '#f0b13a', '#d8202a']);
-    put(ball, lam('#fff'), all.filter(i => i % 3 === 1).map(i => [at(i, 1.0), .034]), ['#f3c04a', '#d8202a']);
-    // Snowflake ornaments: six arms, each with a pair of barbs
-    const bits = []; for (let k = 0; k < 6; k++) { const arm = (x, y, l, z) => { const b = new T.BoxGeometry(.13, l, .1); b.translate(0, l / 2, 0); b.rotateZ(z); b.translate(x, y, 0); b.rotateZ(k * Math.PI / 3); bits.push(b.toNonIndexed()); }; arm(0, 0, 1, 0); arm(0, .5, .36, .85); arm(0, .5, .36, -.85); }
-    const fl = new T.BufferGeometry(); for (const k of ['position', 'normal', 'uv']) fl.setAttribute(k, new T.Float32BufferAttribute(bits.flatMap(b => [...b.attributes[k].array]), k === 'uv' ? 2 : 3));
-    put(fl, lam('#fff', { emissive: '#4a4030' }), all.filter(i => i % 3 === 2 && i < 60).map(i => [at(i, 1.07), .125 - i * .0008, ang(i), -.42]), ['#fff6e0', '#f3c04a']); }
+  { // Dressed like a storybook tree: thin gold tinsel draped in deep swags, then baubles, stars, bells and bows hung in the gaps
+    const own = (s => () => (s = (s * 16807) % 2147483647) / 2147483647)(77), skin = (y, a, out) => { const q = reach(clamp((y - .6) / 2.12, 0, 1)) + out; return [Math.sin(a) * q, y, Math.cos(a) * q]; };
+    const put = (geo, mat, list) => { const im = new T.InstancedMesh(geo, mat, list.length), d = new T.Object3D(), c = new T.Color(); d.rotation.order = 'YXZ'; list.forEach((o, i) => { d.position.set(...o.p); d.rotation.set(o.tilt || 0, o.a || 0, o.roll || 0); d.scale.set(...(o.s.length ? o.s : [o.s, o.s, o.s])); d.updateMatrix(); im.setMatrixAt(i, d.matrix); im.setColorAt(i, c.set(o.c)); }); im.castShadow = true; big.add(im); };
+    const join = list => { const g = new T.BufferGeometry(); for (const k of ['position', 'normal', 'uv']) g.setAttribute(k, new T.Float32BufferAttribute(list.flatMap(b => [...(b.index ? b.toNonIndexed() : b).attributes[k].array]), k === 'uv' ? 2 : 3)); return g; };
+    const gloss = o => new T.MeshPhongMaterial({ color: '#fff', shininess: 70, specular: '#8a7050', ...o }), beads = [], hairs = [], foil = new T.MeshPhongMaterial({ color: '#f7bf45', emissive: '#6e4400', specular: '#ffe9b0', shininess: 60, side: T.DoubleSide });
+    for (const [y, drop, turn] of [[1.26, .4, .5], [1.74, .32, 1.75], [2.16, .24, .2], [2.5, .15, 1.3]]) { const n = 3, line = u => { const v = u * n % 1; return skin(y - drop * 4 * v * (1 - v), turn + u * 6.2832, .035); };
+      // A fine shining thread, and hundreds of short foil hairs standing out from it on every side
+      const path = new T.CatmullRomCurve3(Array.from({ length: 96 }, (_, i) => new T.Vector3(...line(i / 96))), true), long = path.getLength(), m = Math.round(long / .0036);
+      mesh(new T.TubeGeometry(path, 300, .014, 6, true), foil, 0, 0, 0, big, false); for (let i = 0; i < long / .05; i++) beads.push({ p: path.getPointAt(i * .05 / long).toArray() });
+      for (let i = 0; i < m; i++) { const u = i / m, along = path.getTangentAt(u), out = new T.Vector3(own() - .5, own() - .5, own() - .5).cross(along).normalize().addScaledVector(along, (own() - .5) * .9).normalize(); hairs.push([path.getPointAt(u), out, .04 + own() * .03]); } }
+    { const im = new T.InstancedMesh(new T.ConeGeometry(.0074, 1, 3, 1, true).translate(0, .5, 0), foil, hairs.length), d = new T.Object3D(), c = new T.Color(), up = new T.Vector3(0, 1, 0); hairs.forEach(([p, v, l], i) => { d.position.copy(p); d.quaternion.setFromUnitVectors(up, v); d.scale.set(1, l, 1); d.updateMatrix(); im.setMatrixAt(i, d.matrix); im.setColorAt(i, c.set(['#f2b02e', '#ffd76a', '#c98a1c', '#fff0b8', '#e8a427'][i * 7 % 5])); }); big.add(im); }
+    // Each ornament takes a free place: clear of the garlands and of its neighbours
+    const hung = [], hang = (count, size, room) => { const out = []; for (let t = 0; t < 4000 && out.length < count; t++) { const h = 1 - Math.sqrt(own()), y = .72 + h * 1.86, a = own() * 6.2832, z = size * (1.08 - h * .3), p = skin(y, a, z * .45); const far = (q, r) => Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]) > r; if (hung.every(o => far(o.p, o.z + z + room)) && beads.every(b => far(b.p, z + .055))) { const o = { p, z, s: z, a }; hung.push(o); out.push(o); } } return out; };
+    const tint = (list, cols) => list.map((o, i) => ({ ...o, c: cols[i % cols.length] }));
+    // Six baubles are taken off again after hanging, so the tree can breathe and every other ornament keeps its place
+    const large = tint(hang(13, .104, .07), ['#eba02f', '#f3ece2', '#d3222b', '#d98a3a']).map((o, i) => ({ ...o, ring: i % 4 !== 1 })).filter((o, i) => ![0, 2, 3, 8, 12].includes(i)), mid = tint(hang(24, .078, .05), ['#d3222b', '#f0ac36', '#e58a98', '#f3ece2', '#5fb4dc', '#d3222b', '#f0ac36']).filter((o, i) => i !== 15);
+    const stars = hang(9, .085, .04), bells = hang(8, .085, .04), bows = hang(8, .085, .04), small = tint(hang(26, .045, .035), ['#5fb4dc', '#f0ac36', '#d3222b', '#f3ece2', '#e58a98']);
+    // Last touches by eye: no white ones, one copper ball turned pink, one red moved up between a star and a blue ball, two taken away
+    large[4].c = '#e58a98'; Object.assign(mid[20], { a: .66, p: skin(1.79, .66, mid[20].z * .45) }); mid[0].off = small[9].off = true;
+    const keep = o => !o.off && o.c !== '#f3ece2', round = [...large, ...mid, ...small].filter(keep);
+    put(new T.SphereGeometry(1, 22, 16), gloss(), round);
+    put(new T.CylinderGeometry(.24, .28, .3, 10), gloss({ emissive: '#4a2c00' }), round.map(o => ({ p: [o.p[0], o.p[1] + o.z * 1.06, o.p[2]], s: o.z, c: '#e3a53a' })));
+    put(new T.TorusGeometry(1.005, .05, 6, 30).rotateX(Math.PI / 2), gloss(), large.filter(o => o.ring && keep(o)).map(o => ({ ...o, tilt: .12, roll: .16, c: '#ffe7b4' })));
+    const S5 = new T.Shape(); for (let i = 0; i < 10; i++) { const r = i % 2 ? .46 : 1, a = i * Math.PI / 5; S5[i ? 'lineTo' : 'moveTo'](Math.sin(a) * r, Math.cos(a) * r); } S5.closePath();
+    put(new T.ExtrudeGeometry(S5, { depth: .14, bevelEnabled: true, bevelSize: .06, bevelThickness: .1, bevelSegments: 1 }), gloss({ emissive: '#6b4300' }), stars.map((o, i) => ({ ...o, tilt: -.3, roll: (i % 3 - 1) * .2, c: '#f7bd3f' })));
+    put(join([new T.LatheGeometry(V2([[0, .8], [.28, .74], [.42, .4], [.5, -.1], [.82, -.55], [.78, -.62], [0, -.5]]), 16), new T.SphereGeometry(.17, 8, 6).translate(0, -.66, 0), new T.TorusGeometry(.14, .05, 5, 10).translate(0, .92, 0)]), gloss({ side: T.DoubleSide }), bells.map((o, i) => ({ ...o, roll: (i % 3 - 1) * .14, c: '#f6efe3' })));
+    const loop = k => new T.SphereGeometry(1, 12, 9).scale(.52, .34, .2).rotateZ(k * .42).translate(k * .5, .2, 0), tail = k => new T.BoxGeometry(.24, .85, .1).rotateZ(k * .42).translate(k * .28, -.42, 0);
+    put(join([loop(1), loop(-1), tail(1), tail(-1), new T.SphereGeometry(.2, 10, 8).translate(0, .08, .1)]), lam('#fff'), bows.map(o => ({ ...o, s: o.z * 1.15, tilt: -.25, c: '#d3222b' }))); }
   const pts = (list, size, color) => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(list.flat(), 3)); return new T.Points(g, new T.PointsMaterial({ map: glowT, size, color, transparent: true, blending: T.AdditiveBlending, depthWrite: false })); };
   const lights = [0, 1, 2].map(k => { const p = pts(Array.from({ length: 34 }, (_, i) => spot(i * 3 + k, 102, 1.09)), .62, ['#ffe3a0', '#ffc765', '#fff1c9'][k]); big.add(p); return p; });
   const star = (() => { const P = [], ring = Array.from({ length: 10 }, (_, i) => { const r = i % 2 ? .125 : .29, a = i * Math.PI / 5; return [Math.sin(a) * r, Math.cos(a) * r, 0]; }); for (let i = 0; i < 10; i++) { const a = ring[i], b = ring[(i + 1) % 10]; P.push(0, 0, .09, ...b, ...a, 0, 0, -.09, ...a, ...b); }
@@ -213,7 +234,7 @@ window.GlobeScene = function (canvas, on) {
 
 
   // ---------- The snowman, on the right of the square ----------
-  const man = new T.Group(); man.position.set(4.35, .03, 1.3); man.rotation.y = -.35; man.scale.setScalar(.41); town.add(man);
+  const man = new T.Group(); man.position.set(4.35, .03, 1.3); man.rotation.y = -.35; man.scale.setScalar(.41); town.add(man); const tip = { t: 9 };
   { const packed = lam('#d3deef'), coal = lam('#161b28'), carrot = lam('#f57c14', { emissive: '#5a2400' }), wool = lam('#d3202a', { emissive: '#2a0004' }), fluff = lam('#f4f8ff'), sph = new T.SphereGeometry(1, 40, 28), HY = 2.38, HR = .52;
     const snowball = (y, r) => mesh(sph, packed, 0, y, 0, man).scale.setScalar(r); snowball(.72, .82); snowball(1.5, .6); snowball(HY, HR);
     const face = (x, y) => new T.Vector3(x, HY + y, Math.sqrt(HR * HR - x * x - y * y));
@@ -225,11 +246,15 @@ window.GlobeScene = function (canvas, on) {
     const wrap = mesh(new T.TorusGeometry(.38, .1, 12, 36), wool, 0, 1.95, 0, man); wrap.rotation.x = Math.PI / 2; blob(man, .2, 1.91, .4, .12, .11, .1, wool);
     for (const [x, y, z, l, a] of [[.17, 1.65, .57, .52, -.05], [.32, 1.7, .5, .42, .22]]) { const e = block(man, wool, x, y, z, .16, l, .06); e.rotation.set(-.14, x * .9, a); }
     // Santa hat: a cone bent over to one side, with a fluffy brim and bobble
-    const hat = new T.Group(); hat.position.set(0, HY + .3, -.03); hat.rotation.set(-.12, 0, -.06); man.add(hat);
+    const hat = new T.Group(); hat.position.set(0, HY + .3, -.03); hat.rotation.set(-.12, 0, -.06); man.add(hat); tip.hat = hat; tip.arm = new T.Group(); tip.arm.position.set(.45, 1.55, .05); man.add(tip.arm);
     const hg = new T.ConeGeometry(.43, .95, 28, 12), p = hg.attributes.position; for (let i = 0; i < p.count; i++) { const u = p.getY(i) / .95 + .5; p.setX(i, p.getX(i) + u * u * .44); p.setY(i, p.getY(i) - u * u * .25); } hg.computeVertexNormals();
     mesh(hg, wool, 0, .475, 0, hat); const brim = mesh(new T.TorusGeometry(.42, .085, 12, 36), fluff, 0, 0, 0, hat); brim.rotation.x = Math.PI / 2; mesh(sph, fluff, .45, .69, 0, hat).scale.setScalar(.12);
-    const twig = (a, b, r) => { const A = new T.Vector3(...a), B = new T.Vector3(...b), m = mesh(cyl, wood, 0, 0, 0, man); m.position.copy(A).lerp(B, .5); m.scale.set(r, A.distanceTo(B), r); m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), B.sub(A).normalize()); };
-    for (const s of [-1, 1]) { twig([s * .45, 1.55, .05], [s * 1.12, 1.98, .16], .035); twig([s * .92, 1.85, .13], [s * 1.0, 2.1, .17], .022); twig([s * .95, 1.87, .13], [s * 1.2, 1.87, .22], .022); } }
+    const twig = (a, b, r, G = man) => { const A = new T.Vector3(...a), B = new T.Vector3(...b), m = mesh(cyl, wood, 0, 0, 0, G); if (G !== man) { A.sub(G.position); B.sub(G.position); } m.position.copy(A).lerp(B, .5); m.scale.set(r, A.distanceTo(B), r); m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), B.sub(A).normalize()); };
+    for (const s of [-1, 1]) { const G = s > 0 ? tip.arm : man; twig([s * .45, 1.55, .05], [s * 1.12, 1.98, .16], .035, G); twig([s * .92, 1.85, .13], [s * 1.0, 2.1, .17], .022, G); twig([s * .95, 1.87, .13], [s * 1.2, 1.87, .22], .022, G); }
+    tip.hit = new T.Mesh(new T.BoxGeometry(1.7, 3.5, 1.5), new T.MeshBasicMaterial()); tip.hit.position.y = 1.75; tip.hit.visible = false; tip.hit.userData.part = 'snowman'; man.add(tip.hit); }
+  // He reaches up, tips his hat with a little bow, and puts it back
+  const doff = dt => { if (tip.t > 3 && tip.still) return; tip.t += dt; const e = (a, b) => { const u = clamp((tip.t - a) / (b - a), 0, 1); return u * u * (3 - 2 * u); }, k = e(0, .5) * (1 - e(2, 2.6)), q = e(.45, .85) * (1 - e(1.6, 2.05)); tip.still = tip.t > 3;
+    tip.arm.position.set(.45 + .05 * k, 1.55 + .3 * k, .05 + .36 * k); tip.arm.rotation.z = .92 * k - .2 * q; tip.arm.scale.setScalar(1 + .2 * k + .16 * q); tip.hat.position.set(.24 * q, 2.68 + .2 * q, -.03 + .06 * q); tip.hat.rotation.set(-.12, 0, -.06 - .5 * q); man.rotation.x = .13 * q; };
   const manG = glow('#ffd977', 1.5, .05); manG.position.set(4.35, .8, 1.2); town.add(manG);
 
   { // Bare trees strung with lights, behind the roofs
@@ -321,7 +346,7 @@ window.GlobeScene = function (canvas, on) {
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); g.setAttribute('color', new T.Float32BufferAttribute(C, 3)); mesh(g, tinted, 0, 0, 0, root); };
   for (const p of people) { p.arms.forEach(a => fold(a)); fold(p.G, p.arms); }
   dog.ears.forEach(e => fold(e)); fold(dog.tail); fold(dog.head, dog.ears); fold(dog.body, [dog.head, dog.tail]);
-  bake(man);
+  bake(man, [tip.hat, tip.arm, tip.hit]);
   bake(town, [...Object.values(parts).map(P => P.G), ...people.map(p => p.G), dog.G, star, man]);
 
   // ---------- Weather ----------
@@ -369,9 +394,11 @@ window.GlobeScene = function (canvas, on) {
 
   // ---------- Camera and touch ----------
   let ratio = Math.min(devicePixelRatio, 2), pace = .016, yaw = 0, vy = 0, pitch = .2, zoom = 0, zoomT = 0, wob = 0, full = 0, dance = 0, frame = 0, inset = { top: 70, bottom: 150 }, W = 1, H = 1;
-  const ray = new T.Raycaster(), m2 = new T.Vector2(), hits = Object.values(parts).map(p => p.hit), ptr = new Map(); let moved = 0, pinch = 0, hover = null, flips = [], lastDir = 0;
+  const ray = new T.Raycaster(), m2 = new T.Vector2(), hits = [...Object.values(parts).map(p => p.hit), tip.hit], ptr = new Map(); let moved = 0, pinch = 0, hover = null, flips = [], lastDir = 0;
   const pick = e => { const b = canvas.getBoundingClientRect(); m2.set((e.clientX - b.left) / b.width * 2 - 1, 1 - (e.clientY - b.top) / b.height * 2); ray.setFromCamera(m2, cam); const h = ray.intersectObjects(hits, false)[0]; return h ? h.object.userData.part : null; };
-  const setHover = h => { if (h !== hover) { hover = h; canvas.style.cursor = h ? 'pointer' : 'grab'; } };
+  // A fingertip is wider than a bell tower: if it lands just beside a house, that house still answers
+  const near = e => { for (let i = 0; i < 8; i++) { const h = pick({ clientX: e.clientX + Math.cos(i * .7854) * 15, clientY: e.clientY + Math.sin(i * .7854) * 15 }); if (h) return h; } return null; };
+  const setHover = h => { if (h === 'snowman') h = null; if (h !== hover) { hover = h; canvas.style.cursor = h ? 'pointer' : 'grab'; } };
   canvas.addEventListener('pointerdown', e => { ptr.set(e.pointerId, [e.clientX, e.clientY, e.timeStamp]); try { canvas.setPointerCapture(e.pointerId); } catch {} if (ptr.size === 1) moved = 0; else moved = 99; vy = 0; });
   canvas.addEventListener('pointermove', e => { const p = ptr.get(e.pointerId); if (!p) { if (e.pointerType === 'mouse') setHover(pick(e)); return; }
     const dx = e.clientX - p[0], dy = e.clientY - p[1], dt = Math.max(1, e.timeStamp - p[2]); ptr.set(e.pointerId, [e.clientX, e.clientY, e.timeStamp]);
@@ -379,7 +406,7 @@ window.GlobeScene = function (canvas, on) {
     moved += Math.abs(dx) + Math.abs(dy); if (moved < 7) return; canvas.style.cursor = 'grabbing'; const k = 5.2 / Math.min(W, 900); yaw += dx * k; vy = dx * k / dt * 1000; pitch = clamp(pitch + dy * .003, .05, .6);
     // Quick back-and-forth drags count as shaking.
     const dir = Math.abs(dx) / dt > .7 ? Math.sign(dx) : 0; if (dir && dir !== lastDir) { lastDir = dir; flips = flips.filter(t => e.timeStamp - t < 800); flips.push(e.timeStamp); if (flips.length >= 4) { flips = []; on.shake(); } } });
-  const up = e => { if (!ptr.delete(e.pointerId)) return; pinch = 0; if (e.type === 'pointerup' && moved < 7 && !ptr.size) { const h = pick(e); if (h) on.house(h); } canvas.style.cursor = 'grab'; };
+  const up = e => { if (!ptr.delete(e.pointerId)) return; pinch = 0; if (e.type === 'pointerup' && moved < 7 && !ptr.size) { const h = pick(e) || e.pointerType !== 'mouse' && near(e); if (h === 'snowman') { if (tip.t > 2.4) { tip.t = 0; tip.still = false; } } else if (h) on.house(h); else on.sky?.(e.clientX, e.clientY); } canvas.style.cursor = 'grab'; };
   canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up); canvas.addEventListener('pointerleave', () => setHover(null));
   canvas.addEventListener('wheel', e => { e.preventDefault(); zoomT = clamp(zoomT - e.deltaY * .0016, 0, 1); }, { passive: false });
   function resize() { W = canvas.clientWidth || 1; H = canvas.clientHeight || 1; gl.setPixelRatio(ratio); gl.setSize(W, H, false); cam.aspect = W / H; }
@@ -392,7 +419,7 @@ window.GlobeScene = function (canvas, on) {
     const pp = pitch * (1 - z * .45); cam.position.set(0, ty * z + (1 - z) * 2.3 + Math.sin(pp) * dist, Math.cos(pp) * dist); cam.lookAt(0, (1 - z) * 2.3 + z * 1.75, 0); cam.setViewOffset(W, H, 0, (inset.bottom - inset.top) / 2 * (1 - z * .3), W, H);
     town.rotation.y = yaw + (calm ? 0 : Math.sin(t * .22) * .05); glass.material.uniforms.k.value = 1 - z * .8;
     wob = Math.max(0, wob - dt / 1.1); const q = calm ? 0 : wob * wob; globe.rotation.z = Math.sin(t * 27) * .055 * q; globe.position.x = Math.sin(t * 31) * .28 * q; globe.position.y = Math.abs(Math.sin(t * 23)) * .22 * q;
-    weather(dt, t); rain(dt); if (thread.visible = call > .01) thread.children.forEach(m => { m.material.opacity = m.full * call; });
+    weather(dt, t); rain(dt); doff(dt); if (thread.visible = call > .01) thread.children.forEach(m => { m.material.opacity = m.full * call; });
     const count = Object.values(parts).filter(p => p.on).length; full += ((count === 6 ? 1 : 0) - full) * Math.min(1, dt * 1.8); dance += ((count === 6 ? 1 : 0) - dance) * Math.min(1, dt * .9);
     for (const name in parts) { const P = parts[name]; P.lvl += ((P.on ? 1 : 0) - P.lvl) * Math.min(1, dt * (P.on ? 7 : 2.4)); P.hov += ((hover === name || P.focus ? 1 : 0) - P.hov) * Math.min(1, dt * 12);
       const L = P.lvl; P.mat.emissiveIntensity = L * (name === 'piano' ? .68 : .91); P.halo.material.opacity = L * .15 + P.hov * .13 + (name === 'piano' ? call * .2 : 0); P.spill.material.opacity = L * .34;
@@ -402,7 +429,7 @@ window.GlobeScene = function (canvas, on) {
     const B = parts.bells; B.bv += (-B.ba * 30 - B.bv * .9) * dt; B.ba = clamp(B.ba + B.bv * dt, -1, 1); B.bell.rotation.x = calm ? B.ba * .15 : B.ba;
     for (const k of keys) { k.v = (k.v || 0) * Math.exp(-dt * 4.5); k.material.opacity = k.v * .7; }
     for (const b of bulbs) { b.v *= Math.exp(-dt * 3); b.gw.material.opacity = parts.vibes.lvl * .22 + b.v * .95; b.gw.scale.setScalar(.38 + b.v * .5); b.m.scale.setScalar(.038 + b.v * .03); }
-    const part = count / 6; lights.forEach((l, i) => { l.material.opacity = clamp(.14 + part * .4 + full * .35 + (calm ? 0 : .12 * Math.sin(t * 2.2 + i * 2.1)), 0, 1); }); star.material.emissiveIntensity = .25 + full * .9; starG.material.opacity = .1 + full * .4; starG.scale.setScalar(1.7 + full * 1.5); star.rotation.y = calm ? 0 : Math.sin(t * .8) * .4; manG.material.opacity = .05 + full * .15; man.rotation.z = calm ? 0 : Math.sin(beat * Math.PI) * ((count ? .02 : 0) + dance * .05); treeL.intensity = 3.5 + part * 1.5 + full * 3; hemi.intensity = 2.05 + part * .3;
+    const part = count / 6; lights.forEach((l, i) => { l.material.opacity = clamp(.14 + part * .4 + full * .35 + (calm ? 0 : .12 * Math.sin(t * 2.2 + i * 2.1)), 0, 1); }); star.material.emissiveIntensity = .25 + full * .9; starG.material.opacity = .1 + full * .4; starG.scale.setScalar(1.7 + full * 1.5); star.rotation.y = calm ? 0 : Math.sin(t * .8) * .4; manG.material.opacity = .05 + full * .15; man.rotation.z = calm ? 0 : Math.sin(beat * Math.PI) * ((count ? .02 : 0) + dance * .05); treeL.intensity = 3.5 + part * 1.5 + full * 3 + gloom * 1.5; hemi.intensity = (2.05 + part * .3) * (1 - gloom * .64); moon.intensity = 1.75 * (1 - gloom * .6);
     for (const p of people) { const d = p.ring ? dance * dance * (3 - 2 * dance) : 0, liv = count ? .45 + .55 * part : 0, hop = calm ? 0 : Math.abs(Math.sin(beat * Math.PI + p.i * .4)) * (liv * .035 + dance * .13), a = p.i / RINGN * 6.283 + (calm ? 0 : beat * .16);
       if (p.ring) { const rx = Math.cos(a) * 1.72, rz = TZ + Math.sin(a) * 1.72; p.G.position.set(p.x + (rx - p.x) * d, hop, p.z + (rz - p.z) * d); p.G.rotation.y = p.face + d * (((-a - Math.PI / 2 - p.face) % 6.283 + 9.425) % 6.283 - 3.1416); } else p.G.position.y = .06 + hop * .6;
       p.G.rotation.z = calm ? 0 : Math.sin(beat * Math.PI + p.i) * (.03 * liv + .1 * dance) + Math.sin(t * .9 + p.i * 1.9) * .016 * (1 - liv); p.G.scale.y = p.G.scale.x * (calm ? 1 : 1 + Math.sin(t * 1.5 + p.i * 2.3) * .008); p.arms.forEach((r, k) => { const s = k ? 1 : -1; r.rotation.z = s * (.17 + dance * (p.ring ? 1.25 : 1.9 + .4 * Math.sin(beat * 6.28))); }); }
@@ -420,7 +447,10 @@ window.GlobeScene = function (canvas, on) {
   return { firs, get near() { return zoom; },
     foot() { let a = 0, y = 0, lo = -1e9; for (let i = 0; i < 48; i++) { const q = i / 48 * 6.28319; v3.set(Math.sin(q) * 5.97, -2.7, Math.cos(q) * 5.97).project(cam); const px = (v3.x + 1) / 2 * W - W / 2, py = (1 - v3.y) / 2 * H; if (px > a) { a = px; y = py; } lo = Math.max(lo, py); } return { x: W / 2, y, a, b: lo - y }; }, // the stand's outline on the page
     view() { const ht = Math.max(160, H - inset.top - inset.bottom), tan = Math.tan(cam.fov * Math.PI / 360), far = Math.max(6.5 / tan * H / ht, 6.35 / tan / cam.aspect), u = H / 2 / tan / far; return { x: W / 2, y: H / 2 - (inset.bottom - inset.top) / 2 + u * .1, R: R * u * 1.02 }; }, parts, gl, resize, step, inset, get hover() { return hover; },
-    set(name, v) { if (v && !parts[name].on) greet(parts[name]); parts[name].on = v; }, invite(k) { call = k; }, celebrate() { if (!calm) shower = 5; }, note(name, n) { act[name](parts[name], n); }, focus(name) { for (const k in parts) parts[k].focus = k === name; },
+    set(name, v) { if (v && !parts[name].on) greet(parts[name]); parts[name].on = v; }, invite(k) { call = k; }, dim(k) { if (k !== gloom) { gloom = k; hemi.color.copy(dayC).lerp(duskC, k); } }, celebrate() { if (!calm) shower = 5; }, note(name, n) { act[name](parts[name], n); }, focus(name) { for (const k in parts) parts[k].focus = k === name; },
+    // The lowest edge of the stand when the globe is at rest, whatever the view is doing now
+    base() { const c = cam.clone(), tan = Math.tan(cam.fov * Math.PI / 360), ht = Math.max(160, H - inset.top - inset.bottom), d = Math.max(6.5 / tan * H / ht, 6.35 / tan / cam.aspect); c.position.set(0, 2.3 + Math.sin(.2) * d, Math.cos(.2) * d); c.lookAt(0, 2.3, 0); c.setViewOffset(W, H, 0, (inset.bottom - inset.top) / 2, W, H); c.updateMatrixWorld(); let y = 0; for (let i = -4; i <= 4; i++) { v3.set(Math.sin(i * .1) * 5.97, -2.7, Math.cos(i * .1) * 5.97).project(c); y = Math.max(y, (1 - v3.y) / 2 * H); } return y; },
+    spot(name) { const P = parts[name]; v3.set(0, P.H * .6, .4); P.G.localToWorld(v3); v3.project(cam); return [(v3.x + 1) / 2 * W, (1 - v3.y) / 2 * H]; },
     shake() { storm = 1; wob = 1; }, turn(d) { vy = clamp(vy + d, -3, 3); }, get zoomed() { return zoomT > .5; }, zoom(v) { zoomT = v; }, nudge(v) { zoomT = clamp(zoomT + v, 0, 1); },
     anchor(name) { const P = parts[name]; v3.set(0, P.H + .3, 0); P.G.localToWorld(v3); v3.project(cam); return [(v3.x + 1) / 2 * W, (1 - v3.y) / 2 * H]; } };
 };
