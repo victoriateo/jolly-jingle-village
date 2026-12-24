@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "dark-glow",
+        "value": "*",
+        "files": [
+          "globe/index.html"
+        ],
+        "createdAt": "2026-12-24T14:11:59.534Z",
+        "reason": "Claude's review: header text-shadow is a dark navy legibility shadow over the snow and stars, not a coloured glow"
+      }
+    ]
+  }
+}

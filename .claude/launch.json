@@ -1,0 +1,1 @@
+{"version":"0.0.1","configurations":[{"name":"globe","runtimeExecutable":"python3","runtimeArgs":["-m","http.server","4173","--directory","globe"],"port":4173}]}

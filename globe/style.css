@@ -21,7 +21,7 @@ canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
 @keyframes dust { from { opacity: .1; } to { opacity: .85; } }
 header { position: fixed; top: var(--head); left: max(24px, env(safe-area-inset-left)); pointer-events: none; text-shadow: 0 1px 10px #0a2450; }
 h1 { margin: 0; font: 400 clamp(30px, 3.6vw, 47px)/1 "IM Fell English", Georgia, serif; }
-#say { margin: 5px 0 0; font-weight: 400; max-width: 27vw; }
+#say { margin: 8px 0 0; font-weight: 400; max-width: 27vw; }
 button { font: 700 16px/1 "Alegreya Sans", "Gill Sans", sans-serif; color: inherit; border: 0; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 :focus-visible { outline: 3px solid #ffd977; outline-offset: 2px; }
 
@@ -123,6 +123,7 @@ header { transition: opacity .24s ease; }
 [data-scene="3"] header { animation: line-in 1.1s ease-out .35s both; }
 .centre header { left: 16px; right: 16px; text-align: center; }
 .centre #say { font-size: 20px; max-width: none; }
+[data-shape="wide"] #say { font-size: 20px; } /* the same size on a computer before and after the title moves aside */
 :is([data-scene="1"], [data-scene="2"], [data-scene="3"]) nav button { visibility: hidden; }
 [data-scene="4"] nav button { animation: line-in .8s ease-out var(--late, .5s) backwards; } #shake { --late: .65s; } #zoom { --late: .8s; }
 :is([data-scene="1"], [data-scene="2"]) #band button { visibility: hidden; }
