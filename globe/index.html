@@ -20,6 +20,10 @@
 /* Three layouts: wide, tall (phones and upright tablets) and side (a phone held sideways). */
 const Shape = () => innerHeight <= 500 && innerWidth > innerHeight ? 'side' : innerWidth <= 860 || innerWidth < innerHeight * .9 ? 'tall' : 'wide'; document.documentElement.dataset.shape = Shape();
 try { if (localStorage.getItem('jolly-jingle-muted') === '1') document.documentElement.classList.add('muted'); } catch {}</script>
+<script>
+  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+</script>
+<script defer src="/_vercel/insights/script.js"></script>
 </head>
 <body>
 <canvas id="sky" aria-hidden="true"></canvas>
