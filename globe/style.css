@@ -55,6 +55,10 @@ nav button:active, .round:active { transform: scale(.96); }
 .round:focus-visible::after { opacity: 1; }
 /* The stand-in instrument buttons: for the keyboard and screen readers only */
 #band { position: fixed; left: 50%; bottom: 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* The songs are engraved on the stand itself. These stand-ins, for the keyboard and screen readers, sit unseen over its two chevrons; only their focus ring shows. */
+#songs { position: fixed; left: 0; top: 0; width: 0; height: 0; } #songs button { position: absolute; left: -22px; top: -22px; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: none; font-size: 0; pointer-events: none; }
+#songs p { position: absolute; margin: 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+:is([data-scene="1"], [data-scene="2"]) #songs, .in #songs { visibility: hidden; }
 #tag { position: fixed; left: 0; top: 0; padding: 6px 14px; border-radius: 16px; background: #f6f9ff; color: var(--ink); font-weight: 700; pointer-events: none; opacity: 0; transition: opacity .12s; white-space: nowrap; }
 .in h1 { visibility: hidden; height: 0; }
 .in #say { display: inline-block; margin: 0; padding: 11px 16px; border-radius: 22px; background: var(--snow); color: var(--ink); text-shadow: none; }

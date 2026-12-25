@@ -1,6 +1,6 @@
 /* The snow globe: village, weather and the way each house moves to its part. */
 // Built in small steps: each `yield` lets the page breathe, so a tap is answered even while the village is going up.
-window.GlobeScene = function* (canvas, on) {
+window.GlobeScene = function* (canvas, on, songs) {
   const T = THREE, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const R = 6, CY = 2.2, rand = (s => () => (s = (s * 16807) % 2147483647) / 2147483647)(20261224);
   const rr = (a, b) => a + (b - a) * rand(), clamp = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -71,20 +71,45 @@ window.GlobeScene = function* (canvas, on) {
   yield; envC.mapping = T.EquirectangularReflectionMapping; const env = pm.fromEquirectangular(envC).texture; pm.dispose();
   const lacquer = new T.MeshPhongMaterial({ color: '#b04631', emissive: '#2c0d07', specular: '#6a3a2e', shininess: 34 }), gilt = new T.MeshStandardMaterial({ color: '#e2a640', metalness: 1, roughness: .27, envMap: env, envMapIntensity: 1.25 });
   mesh(new T.LatheGeometry(V2([[0, -2.75], [5.88, -2.75], [5.97, -2.67], [5.95, -2.55], [5.84, -2.44], [5.7, -2.4]]), 96), lacquer, 0, 0, 0, globe);
-  mesh(new T.LatheGeometry(V2([[5.6, -2.36], [5.5, -2.26], [5.41, -2.08], [5.34, -1.86], [5.29, -1.6], [5.27, -1.4], [5.28, -1.2]]), 96), lacquer, 0, 0, 0, globe);
+  // The middle of the stand is a drum of its own: it turns on its axis between the gold trims, and carries the songs engraved round it.
+  const drum = new T.Group(), RIM = [[5.6, -2.36], [5.5, -2.26], [5.41, -2.08], [5.34, -1.86], [5.29, -1.6], [5.27, -1.4], [5.28, -1.2]], swell = y => { let i = 0; while (i < RIM.length - 2 && y > RIM[i + 1][1]) i++; const [a, b] = [RIM[i], RIM[i + 1]]; return a[0] + (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]); }; globe.add(drum);
+  mesh(new T.LatheGeometry(V2(RIM), 96), lacquer, 0, 0, 0, drum);
   mesh(new T.LatheGeometry(V2([[5.24, -1.27], [5.36, -1.26], [5.44, -1.2], [5.45, -1.16], [5.49, -1.14], [5.5, -.98], [5.46, -.96], [5.45, -.9], [5.34, -.82], [5.1, -.76], [4.9, -.8]]), 120), gilt, 0, 0, 0, globe);
   for (const [q, y, t] of [[5.66, -2.38, .055], [5.31, -1.33, .024]]) mesh(new T.TorusGeometry(q, t, 12, 120), gilt, 0, y, 0, globe).rotation.x = Math.PI / 2;
+  const plates = [], seats = [];
   { const n = 104, im = new T.InstancedMesh(new T.SphereGeometry(.05, 12, 10), new T.MeshStandardMaterial({ color: '#ffd98c', metalness: 1, roughness: .2, envMap: env, envMapIntensity: 1.5 }), n), d = new T.Object3D(); for (let i = 0; i < n; i++) { const a = i / n * 6.28319; d.position.set(Math.sin(a) * 5.5, -1.06, Math.cos(a) * 5.5); d.updateMatrix(); im.setMatrixAt(i, d.matrix); } globe.add(im);
     // Sparkles pressed into the lacquer and filled with gold leaf: a bruised lip around each, a shadow just inside its upper edge.
     const N = 256, C = N / 2, sparkle = (g, tips) => { g.beginPath(); const m = tips.length; for (let i = 0; i < m; i++) { const a = i / m * 6.28319, b = (i + .5) / m * 6.28319, e = (i + 1) / m * 6.28319, P = (t, q) => [C + Math.sin(t) * q * 104, C - Math.cos(t) * q * 104], k = m > 4 ? .33 : .24; i || g.moveTo(...P(a, tips[0])); g.quadraticCurveTo(...P(a + (b - a) * .3, k), ...P(b, k)); g.quadraticCurveTo(...P(e - (e - b) * .3, k), ...P(e, tips[(i + 1) % m])); } g.closePath(); };
-    const foil = tips => tex(cv(N, N, g => { sparkle(g, tips); const d = g.createLinearGradient(40, 30, 210, 226); d.addColorStop(0, '#d99a35'); d.addColorStop(.45, '#fff0bf'); d.addColorStop(.62, '#e8b048'); d.addColorStop(1, '#ffdf94'); g.fillStyle = d; g.fill(); g.globalCompositeOperation = 'source-atop';
-      for (let i = 0; i < 420; i++) { const q = (i * 7919 % 997) / 997, z = (i * 104729 % 991) / 991; g.fillStyle = i % 2 ? 'rgba(255,250,220,.2)' : 'rgba(120,66,10,.16)'; g.fillRect(q * N, z * N, 2 + i % 4, 1 + i % 2); } // the crinkle of leaf
-      g.shadowColor = 'rgba(66,18,2,.95)'; g.shadowBlur = 7; g.shadowOffsetX = 3; g.shadowOffsetY = 6; g.beginPath(); g.rect(-N, -N, N * 3, N * 3); g.fillStyle = '#000'; const hole = new Path2D(); hole.rect(-N, -N, N * 3, N * 3); g.save(); sparkle(Object.assign(Object.create(null), { beginPath() {}, closePath() { hole.closePath(); }, moveTo: (...a) => hole.moveTo(...a), quadraticCurveTo: (...a) => hole.quadraticCurveTo(...a) }), tips); g.fill(hole, 'evenodd'); g.restore(); }));
-    const lip = tips => tex(cv(N, N, g => { for (const [c, y, b] of [['rgba(60,12,4,.75)', -4, 5], ['rgba(255,176,146,.85)', 5, 4]]) { g.shadowColor = c; g.shadowBlur = b; g.shadowOffsetY = y; g.fillStyle = '#000'; sparkle(g, tips); g.fill(); } g.shadowColor = 'transparent'; g.globalCompositeOperation = 'destination-out'; sparkle(g, tips); g.fill(); }));
-    const quad = new T.PlaneGeometry(1, 1), kinds = [[[1, .52, 1, .52, 1, .52, 1, .52], []], [[1, .62, 1, .62], []]], U = 18, add = (k, a, y, z) => kinds[k][1].push([a, y, z]);
-    for (let i = 0; i < U; i++) { const a = i / U * 6.28319, u = 6.28319 / U, f = i % 2 ? 1 : -1; add(0, a, -1.8, .92); add(1, a + u * .5, -1.8 + f * .12, .56); add(1, a + u * .29, -1.8 + f * .25, .26); add(1, a + u * .71, -1.8 - f * .24, .3); add(1, a + u * .36, -1.8 - f * .22, .13); add(1, a + u * .63, -1.8 + f * .3, .13); }
-    for (const [tips, L] of kinds) { const gm = new T.MeshStandardMaterial({ map: foil(tips), metalness: .7, roughness: .34, envMap: env, envMapIntensity: 1.7, emissive: '#7a4a10', emissiveIntensity: .55, transparent: true, depthWrite: false }), lm = new T.MeshBasicMaterial({ map: lip(tips), transparent: true, depthWrite: false });
-      for (const [m, o] of [[lm, .012], [gm, .016]]) { const q = new T.InstancedMesh(quad, m, L.length); d.rotation.order = 'YXZ'; L.forEach(([a, y, z], i) => { const R0 = 5.285 + (-1.4 - y) * .2 + o + z * z * .012; d.position.set(Math.sin(a) * R0, y, Math.cos(a) * R0); d.rotation.set(-.21, a, 0); d.scale.setScalar(z); d.updateMatrix(); q.setMatrixAt(i, d.matrix); }); q.renderOrder = o > .013 ? 3 : 2; globe.add(q); } } }
+    // Gold leaf pressed into whatever shape fill(g) draws; k sets the size of the tool marks
+    const leaf = (g, w, h, k, fill) => { g.clearRect(0, 0, w, h); fill(g); g.globalCompositeOperation = 'source-atop'; const d = g.createLinearGradient(0, h * .12, 0, h * .88); d.addColorStop(0, '#d99a35'); d.addColorStop(.45, '#fff0bf'); d.addColorStop(.62, '#e8b048'); d.addColorStop(1, '#ffdf94'); g.fillStyle = d; g.fillRect(0, 0, w, h);
+      for (let i = 0, n = 420 * w / h; i < n; i++) { const q = (i * 7919 % 9973) / 9973, z = (i * 104729 % 991) / 991; g.fillStyle = i % 2 ? 'rgba(255,250,220,.2)' : 'rgba(120,66,10,.16)'; g.fillRect(q * w, z * h, (2 + i % 4) * k, (1 + i % 2) * k); } // the crinkle of leaf
+      // the upper edge of the cut throws a shadow down into it
+      const inv = cv(w, h, c => { c.fillStyle = '#000'; c.fillRect(0, 0, w, h); c.globalCompositeOperation = 'destination-out'; fill(c); }); g.shadowColor = 'rgba(66,18,2,.95)'; g.shadowBlur = 7 * k; g.shadowOffsetX = 3 * k; g.shadowOffsetY = 6 * k; g.drawImage(inv, 0, 0); g.shadowColor = 'transparent'; g.globalCompositeOperation = 'source-over'; };
+    const bruise = (g, w, h, k, fill) => { g.clearRect(0, 0, w, h); for (const [c, y, b] of [['rgba(60,12,4,.75)', -4, 5], ['rgba(255,176,146,.85)', 5, 4]]) { g.shadowColor = c; g.shadowBlur = b * k; g.shadowOffsetY = y * k; fill(g); } g.shadowColor = 'transparent'; g.globalCompositeOperation = 'destination-out'; fill(g); g.globalCompositeOperation = 'source-over'; };
+    const star8 = tips => g => { g.fillStyle = '#000'; sparkle(g, tips); g.fill(); }, foil = tips => tex(cv(N, N, g => leaf(g, N, N, 1, star8(tips)))), lip = tips => tex(cv(N, N, g => bruise(g, N, N, 1, star8(tips))));
+    const goldLeaf = (map, o) => new T.MeshStandardMaterial({ map, metalness: .7, roughness: .34, envMap: env, envMapIntensity: 1.7, emissive: '#7a4a10', emissiveIntensity: .55, transparent: true, depthWrite: false, ...o });
+    // ---- The songs. Each title sits in its own share of the drum, with a note before it and a chevron either side.
+    const PX = 220, HT = .84, MID = -1.8, FACE = '"IM Fell English", Georgia, serif';
+    const pen = document.createElement('canvas').getContext('2d'); pen.font = `100px ${FACE}`;
+    const sizes = songs.map(title => { const em = pen.measureText(title).width / 100, size = Math.min(.69, 6 / em), wide = em * size, note = size * .74, half = (wide + note) / 2 / 5.32; return { size, wide, note, half, reach: half + .135 }; });
+    // Longer titles take a longer share, so the starry gap between one song and the next is always the same
+    const GAP = (6.28319 - sizes.reduce((q, p) => q + p.reach * 2, 0)) / songs.length; { let a = -sizes[0].reach; for (const p of sizes) { seats.push(a + p.reach); a += p.reach * 2 + GAP; } }
+    for (const [i, title] of songs.entries()) { yield; const { size, wide, note, half, reach } = sizes[i], all = wide + note, w = Math.ceil((all + .5) * PX), h = Math.ceil(HT * PX), k = PX / 256 * size * 1.05;
+      const letters = g => { g.fillStyle = '#000'; g.textBaseline = 'alphabetic'; g.textAlign = 'left'; g.font = `${size * PX}px ${FACE}`; g.fillText(title, (.25 + note) * PX, h * .5 + size * PX * .25, wide * PX + 2);
+        const u = size * PX, x = .25 * PX, y = h * .5 + u * .2; g.beginPath(); g.ellipse(x + u * .13, y, u * .135, u * .098, -.4, 0, 7); g.fill(); g.beginPath(); g.moveTo(x + u * .2, y - u * .02); g.lineTo(x + u * .2, y - u * .56); g.lineTo(x + u * .245, y - u * .56); g.quadraticCurveTo(x + u * .27, y - u * .4, x + u * .4, y - u * .31); g.quadraticCurveTo(x + u * .46, y - u * .22, x + u * .38, y - u * .08); g.quadraticCurveTo(x + u * .41, y - u * .24, x + u * .245, y - u * .33); g.lineTo(x + u * .245, y); g.closePath(); g.fill(); };
+      const arrow = way => g => { g.strokeStyle = '#000'; g.lineWidth = 15; g.lineCap = g.lineJoin = 'round'; g.beginPath(); g.moveTo(64 - way * 15, 30); g.lineTo(64 + way * 15, 64); g.lineTo(64 - way * 15, 98); g.stroke(); };
+      // A strip that hugs the drum: across it runs the angle, up it runs the profile
+      const strip = (at, wd, ht, off) => { const g = new T.PlaneGeometry(1, 1, Math.max(4, Math.ceil(wd * 7)), 6), p = g.attributes.position, q = g.attributes.normal; for (let j = 0; j < p.count; j++) { const y = MID + p.getY(j) * ht, a = at + p.getX(j) * wd / 5.32, R0 = swell(y) + off; p.setXYZ(j, Math.sin(a) * R0, y, Math.cos(a) * R0); q.setXYZ(j, Math.sin(a) * .98, .2, Math.cos(a) * .98); } return g; };
+      const cast = (cw, ch, kk, draw, at, wd, ht) => { const a = cv(cw, ch, () => {}), b = cv(cw, ch, () => {}), ta = tex(a), tb = tex(b); ta.anisotropy = tb.anisotropy = Math.min(8, gl.capabilities.getMaxAnisotropy()); const gm = goldLeaf(ta), lm = new T.MeshBasicMaterial({ map: tb, transparent: true, depthWrite: false });
+        const paint = () => { leaf(a.getContext('2d'), cw, ch, kk, draw); bruise(b.getContext('2d'), cw, ch, kk, draw); ta.needsUpdate = tb.needsUpdate = true; }; paint(); for (const [mat, o, order] of [[lm, .012, 2], [gm, .016, 3]]) { const x = mesh(strip(at, wd, ht, o), mat, 0, 0, 0, drum, false); x.receiveShadow = false; x.renderOrder = order; } return { gm, lm, paint }; };
+      const A = seats[i], words = cast(w, h, k, letters, A, w / PX, HT), prev = cast(128, 128, .5, arrow(-1), A - reach, .5, .5), next = cast(128, 128, .5, arrow(1), A + reach, .5, .5);
+      plates.push({ half, reach, words, arrows: [prev, next] }); }
+    const quad = new T.PlaneGeometry(1, 1), kinds = [[[1, .52, 1, .52, 1, .52, 1, .52], []], [[1, .62, 1, .62], []]], add = (k, a, y, z) => kinds[k][1].push([a, y, z]);
+    // Stars fill the lacquer between one song and the next: a bright one in the middle, smaller ones scattered to either side
+    plates.forEach((p, i) => { const lo = seats[i] + p.reach + .05, hi = lo + GAP - .1, c = (lo + hi) / 2, r = (hi - lo) / 2, put = (k, u, y, z) => add(k, c + u * r, -1.8 + y, z);
+      put(0, 0, 0, Math.min(.86, r * 5.3 * .98)); put(1, -.62, .27, .3); put(1, .62, -.26, .32); put(1, -.7, -.24, .17); put(1, .72, .25, .16); put(1, -.12, -.4, .12); put(1, .14, .39, .13); });
+    for (const [tips, L] of kinds) { const gm = goldLeaf(foil(tips)), lm = new T.MeshBasicMaterial({ map: lip(tips), transparent: true, depthWrite: false });
+      for (const [m, o] of [[lm, .012], [gm, .016]]) { const q = new T.InstancedMesh(quad, m, L.length); d.rotation.order = 'YXZ'; L.forEach(([a, y, z], i) => { const R0 = 5.285 + (-1.4 - y) * .2 + o + z * z * .012; d.position.set(Math.sin(a) * R0, y, Math.cos(a) * R0); d.rotation.set(-.21, a, 0); d.scale.setScalar(z); d.updateMatrix(); q.setMatrixAt(i, d.matrix); }); q.renderOrder = o > .013 ? 3 : 2; drum.add(q); } } }
   yield;
   // ---------- Houses ----------
   const PANE = '#293f5a', DRAPE = '#304866'; // unlit glass: under the moon this reads as #192D50, the drapes a shade lighter
@@ -413,8 +438,39 @@ window.GlobeScene = function* (canvas, on) {
   const ray = new T.Raycaster(), m2 = new T.Vector2(), hits = [...Object.values(parts).map(p => p.hit), tip.hit], ptr = new Map(); let moved = 0, pinch = 0, hover = null, flips = [], lastDir = 0;
   const pick = e => { const b = canvas.getBoundingClientRect(); m2.set((e.clientX - b.left) / b.width * 2 - 1, 1 - (e.clientY - b.top) / b.height * 2); ray.setFromCamera(m2, cam); const h = ray.intersectObjects(hits, false)[0]; return h ? h.object.userData.part : null; };
   // A fingertip is wider than a bell tower: if it lands just beside a house, that house still answers
+  // ---- The turning stand. `spin` counts songs: 0 is the first, 1 the next one round, and it may run on for ever either way.
+  const grip = new T.Mesh(new T.CylinderGeometry(5.5, 5.8, 1.7, 48, 1, true), new T.MeshBasicMaterial({ visible: false })); grip.position.y = -1.86; globe.add(grip);
+  const n = songs.length, seat = i => seats[(i % n + n) % n] + Math.floor(i / n) * 6.28319, angle = s => { const f = Math.floor(s); return seat(f) + (s - f) * (seat(f + 1) - seat(f)); }, STOPS = 6; let spin = 0, spinV = 0, goal = 0, held = null, landed = 0, clickAt = 0, warm = 0, warmT = 0, lit = null, eye = 0;
+  const wrapped = i => (Math.round(i) % n + n) % n;
+  // Where on the stand a finger is: the angle round from the front, or null when it is somewhere else
+  const hold = e => { if (zoomT > .4) return null; const b = canvas.getBoundingClientRect(); m2.set((e.clientX - b.left) / b.width * 2 - 1, 1 - (e.clientY - b.top) / b.height * 2); ray.setFromCamera(m2, cam); const h = ray.intersectObject(grip, false)[0]; return h && h.point.z > 0 ? Math.atan2(h.point.x, h.point.z) : null; };
+  // Beyond the ends of the lettering is chevron country, with room for a thumb
+  const side = a => { const p = plates[wrapped(goal)]; return a === null || Math.abs(a) < p.half - .02 ? 0 : Math.sign(a); };
+  const send = to => { goal = to; landed = 0; };
+  const gripPx = () => { const f = Math.tan(cam.fov * Math.PI / 360); return H / 2 / f / cam.position.z * 5.35 * 1.12; }; // the drum's radius on the page, so the lacquer keeps up with the finger
+  function turnStand(dt) {
+    if (held) { // a soft notch at every song: the drum is a little reluctant to leave one and glad to reach the next
+      const want = held.raw - Math.sin(held.raw * 6.28319) * .035, was = spin; spin += (want - spin) * (1 - Math.exp(-dt * 38)); spinV = (spin - was) / dt; }
+    else if (!landed) { const w = calm ? 26 : 11.5, z = calm ? 1 : .84; for (let left = Math.min(dt, .1); left > 0; left -= .004) { const d = Math.min(left, .004); spinV += (-(spin - goal) * w * w - spinV * 2 * z * w) * d; spin += spinV * d; }
+      if (Math.abs(spin - goal) < .006 && Math.abs(spinV) < .12) { spin = goal; spinV = 0; landed = 1; on.song?.(wrapped(goal)); } }
+    const k = Math.floor(spin * STOPS + .5); if (k !== clickAt) { clickAt = k; if (Math.abs(spin - eye) > .1) { eye = spin; on.ratchet?.(((k % STOPS) + STOPS) % STOPS === 0); } }
+    drum.rotation.y = -angle(spin); warm += (warmT - warm) * Math.min(1, dt * 9);
+    plates.forEach((p, i) => { let a = seats[i] + drum.rotation.y; a -= Math.round(a / 6.28319) * 6.28319; const c = Math.max(0, Math.cos(a)), front = clamp(1 - (Math.abs(a) - .12) / .55, 0, 1); // chevrons belong to the song in front
+      p.words.gm.emissiveIntensity = .7 + .5 * warm * front; p.words.gm.opacity = p.words.lm.opacity = clamp((c - .08) / .5, 0, 1); // leaf only catches the light as it comes round to the front
+      p.arrows.forEach((q, j) => { q.gm.opacity = front * (.72 + .28 * warm); q.lm.opacity = front; q.gm.emissiveIntensity = .45 + (.45 + (lit === (j ? 1 : -1) ? .7 : 0)) * warm; }); }); }
   const near = e => { for (let i = 0; i < 8; i++) { const h = pick({ clientX: e.clientX + Math.cos(i * .7854) * 15, clientY: e.clientY + Math.sin(i * .7854) * 15 }); if (h) return h; } return null; };
   const setHover = h => { if (h === 'snowman') h = null; if (h !== hover) { hover = h; canvas.style.cursor = h ? 'pointer' : 'grab'; } };
+  // The stand answers before the globe does
+  canvas.addEventListener('pointerdown', e => { if (held || ptr.size || e.button) return; const a = on.ready?.() === false ? null : hold(e); if (a === null) return; e.stopImmediatePropagation(); try { canvas.setPointerCapture(e.pointerId); } catch {}
+    held = { id: e.pointerId, x: e.clientX, a, from: spin, home: Math.round(goal), raw: spin, far: 0, trail: [[e.timeStamp, spin]], R: gripPx() }; landed = 0; warmT = 1; canvas.style.cursor = 'grabbing'; on.grip?.(); });
+  canvas.addEventListener('pointermove', e => { if (!held) return; e.stopImmediatePropagation(); if (e.pointerId !== held.id) return; const dx = e.clientX - held.x; held.far = Math.max(held.far, Math.abs(dx)); held.raw = held.from - (held.far < 5 ? 0 : dx) / held.R / (dx < 0 ? seat(held.home + 1) - seat(held.home) : seat(held.home) - seat(held.home - 1)); held.trail.push([e.timeStamp, held.raw]); while (held.trail.length > 2 && e.timeStamp - held.trail[0][0] > 90) held.trail.shift(); });
+  const letGo = e => { if (!held || e.pointerId !== held.id) return; e.stopImmediatePropagation(); const h = held, [t0, r0] = h.trail[0], v = clamp((h.raw - r0) / Math.max(16, e.timeStamp - t0) * 1000, -7, 7); held = null; if (e.pointerType !== 'mouse') warmT = 0; canvas.style.cursor = 'grab';
+    if (e.type === 'pointercancel') return send(h.home); if (h.far < 7) { const s = side(h.a); if (s) send(h.home + s); else { send(h.home); if (!calm) spinV = .9; } return; } // a tap on the title only makes it stir
+    // Let go: it carries on a little, then the nearest notch takes it. A clear push always counts, however short.
+    const gone = h.raw - h.home, on_ = gone + v * .16; spinV = v * .7; send(h.home + (Math.abs(on_) < .5 ? Math.abs(on_) > .16 && Math.sign(on_) === Math.sign(gone) ? Math.sign(on_) : 0 : Math.round(on_))); };
+  canvas.addEventListener('pointerup', letGo); canvas.addEventListener('pointercancel', letGo);
+  canvas.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse' || ptr.size) return; const a = on.ready?.() === false ? null : hold(e); if (a === null) { if (lit !== null || warmT) { warmT = 0; lit = null; canvas.style.cursor = 'grab'; hover = null; } return; } e.stopImmediatePropagation(); hover = null; warmT = 1; lit = side(a); canvas.style.cursor = lit ? 'pointer' : 'grab'; });
+  canvas.addEventListener('pointerleave', () => { if (!held) { warmT = 0; lit = null; } });
   canvas.addEventListener('pointerdown', e => { ptr.set(e.pointerId, [e.clientX, e.clientY, e.timeStamp]); try { canvas.setPointerCapture(e.pointerId); } catch {} if (ptr.size === 1) moved = 0; else moved = 99; vy = 0; });
   canvas.addEventListener('pointermove', e => { const p = ptr.get(e.pointerId); if (!p) { if (e.pointerType === 'mouse') setHover(pick(e)); return; }
     const dx = e.clientX - p[0], dy = e.clientY - p[1], dt = Math.max(1, e.timeStamp - p[2]); ptr.set(e.pointerId, [e.clientX, e.clientY, e.timeStamp]);
@@ -435,7 +491,7 @@ window.GlobeScene = function* (canvas, on) {
     const pp = pitch * (1 - z * .45); cam.position.set(0, ty * z + (1 - z) * 2.3 + Math.sin(pp) * dist, Math.cos(pp) * dist); cam.lookAt(0, (1 - z) * 2.3 + z * 1.75, 0); cam.setViewOffset(W, H, 0, (inset.bottom - inset.top) / 2 * (1 - z * .3), W, H);
     town.rotation.y = yaw + (calm ? 0 : Math.sin(t * .22) * .05); glass.material.uniforms.k.value = 1 - z * .8;
     wob = Math.max(0, wob - dt / 1.1); const q = calm ? 0 : wob * wob; globe.rotation.z = Math.sin(t * 27) * .055 * q; globe.position.x = Math.sin(t * 31) * .28 * q; globe.position.y = Math.abs(Math.sin(t * 23)) * .22 * q;
-    weather(dt, t); rain(dt); doff(dt); if (thread.visible = call > .01) thread.children.forEach(m => { m.material.opacity = m.full * call; });
+    turnStand(Math.max(.001, real)); weather(dt, t); rain(dt); doff(dt); if (thread.visible = call > .01) thread.children.forEach(m => { m.material.opacity = m.full * call; });
     const count = Object.values(parts).filter(p => p.on).length; full += ((count === 6 ? 1 : 0) - full) * Math.min(1, dt * 1.8); dance += ((count === 6 ? 1 : 0) - dance) * Math.min(1, dt * .9);
     for (const name in parts) { const P = parts[name]; P.lvl += ((P.on ? 1 : 0) - P.lvl) * Math.min(1, dt * (P.on ? 7 : 2.4)); P.hov += ((hover === name || P.focus ? 1 : 0) - P.hov) * Math.min(1, dt * 12);
       const L = P.lvl; P.mat.emissiveIntensity = L * (name === 'piano' ? .68 : .91); P.halo.material.opacity = L * .15 + P.hov * .13 + (name === 'piano' ? call * .2 : 0); P.spill.material.opacity = L * .34;
@@ -470,6 +526,10 @@ window.GlobeScene = function* (canvas, on) {
     set(name, v) { if (v && !parts[name].on) greet(parts[name]); parts[name].on = v; }, invite(k) { call = k; }, dim(k) { if (k !== gloom) { gloom = k; hemi.color.copy(dayC).lerp(duskC, k); } }, celebrate() { if (!calm) shower = 5; }, note(name, n) { act[name](parts[name], n); }, focus(name) { for (const k in parts) parts[k].focus = k === name; },
     // The lowest edge of the stand when the globe is at rest, whatever the view is doing now
     base() { const c = cam.clone(), tan = Math.tan(cam.fov * Math.PI / 360), ht = Math.max(160, H - inset.top - inset.bottom), d = Math.max(6.5 / tan * H / ht, 6.35 / tan / cam.aspect); c.position.set(0, 2.3 + Math.sin(.2) * d, Math.cos(.2) * d); c.lookAt(0, 2.3, 0); c.setViewOffset(W, H, 0, (inset.bottom - inset.top) / 2, W, H); c.updateMatrixWorld(); let y = 0; for (let i = -4; i <= 4; i++) { v3.set(Math.sin(i * .1) * 5.97, -2.7, Math.cos(i * .1) * 5.97).project(c); y = Math.max(y, (1 - v3.y) / 2 * H); } return y; },
+    // ---- For the page: turn to a song (the short way round), one step either way, a hint, new lettering once its typeface is in
+    playSong(i) { let d = (i - wrapped(goal)) % n; if (d > n / 2) d -= n; if (d < -n / 2) d += n; if (d) send(Math.round(goal) + d); }, stepSong(d) { if (!held) send(Math.round(goal) + d); }, get turningStand() { return !!held; }, get song() { return wrapped(goal); },
+    hint() { if (held || !landed || calm) return; landed = 0; spinV = 2.6; }, warm(v) { warmT = v ? 1 : 0; lit = v; }, engrave() { plates.forEach(p => p.words.paint()); },
+    chevron(d) { const p = plates[wrapped(goal)], a = d * p.reach, q = swell(-1.8); v3.set(Math.sin(a) * q, -1.8, Math.cos(a) * q); globe.localToWorld(v3).project(cam); return [(v3.x + 1) / 2 * W, (1 - v3.y) / 2 * H]; },
     spot(name) { const P = parts[name]; v3.set(0, P.H * .6, .4); P.G.localToWorld(v3); v3.project(cam); return [(v3.x + 1) / 2 * W, (1 - v3.y) / 2 * H]; },
     shake() { storm = 1; wob = 1; }, turn(d) { vy = clamp(vy + d, -3, 3); }, get zoomed() { return zoomT > .5; }, zoom(v) { zoomT = v; }, nudge(v) { zoomT = clamp(zoomT + v, 0, 1); },
     anchor(name) { const P = parts[name]; v3.set(0, P.H + .3, 0); P.G.localToWorld(v3); v3.project(cam); return [(v3.x + 1) / 2 * W, (1 - v3.y) / 2 * H]; } };

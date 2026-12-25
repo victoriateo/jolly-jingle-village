@@ -31,13 +31,14 @@ try { if (localStorage.getItem('jolly-jingle-muted') === '1') document.documentE
 <div id="halo" aria-hidden="true"></div>
 <canvas id="stars" aria-hidden="true"></canvas>
 <svg id="santa" viewBox="0 0 275 70" aria-hidden="true"></svg>
-<canvas id="globe" role="img" aria-label="A snow globe with a Christmas village inside: a decorated tree at its centre and a smiling snowman in a red Santa hat and scarf on the right, and a small tan and cream dog on the left. Each of the six houses plays an instrument: press one to wake it, or use the instrument buttons."></canvas>
+<canvas id="globe" role="img" aria-label="A snow globe with a Christmas village inside: a decorated tree at its centre and a smiling snowman in a red Santa hat and scarf on the right, and a small tan and cream dog on the left. Each of the six houses plays an instrument: press one to wake it, or use the instrument buttons. The red stand turns like a music box to change the song."></canvas>
 <canvas id="drift" aria-hidden="true"></canvas>
 <header>
   <h1>The Jolly Jingle Village</h1>
   <p id="say" role="status"></p>
 </header>
 <div id="band" role="group" aria-label="Instruments"></div>
+<div id="songs" role="group" aria-label="Song, engraved on the stand"><button id="prev" type="button" aria-keyshortcuts="P">Previous song</button><button id="next" type="button" aria-keyshortcuts="N">Next song</button><p id="playing" role="status"></p></div>
 <nav aria-label="Globe controls">
   <button id="all" type="button"><span class="a"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16.500V11a6 6 0 0 1 12 0v5.500l1.500 1.500h-15ZM10.300 20.500a1.900 1.900 0 0 0 3.400 0M12 5V3"/></svg>Wake everyone</span><span class="b"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.500 14.500A8 8 0 0 1 9.500 4.500a8 8 0 1 0 10 10Z"/></svg>Good night</span></button>
   <button id="shake" type="button"><span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="10.500" r="6"/><path d="M8 16l-1 4h10l-1-4M3 7.500v6M21 7.500v6"/></svg>Shake it</span></button>

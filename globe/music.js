@@ -1,13 +1,14 @@
-/* The band: a slow swing on "Jingle Bells" (J. L. Pierpont, 1857),
-   sixteen bars of chorus and then sixteen of verse ("Dashing through the snow").
+/* The band and its songbook, all of it in the public domain: a slow swing on "Jingle Bells"
+   (J. L. Pierpont, 1857), "Deck the Halls" (Welsh, 16th century), "We Wish You a Merry
+   Christmas" (English, traditional) and "Silent Night" (F. X. Gruber, 1818).
    Everything is synthesised here, sample by sample. The same file runs as a
    plain script (for the note lists that drive the animation) and as a Web
-   Worker (to render each part into one seamless loop). */
+   Worker (to render each part). A song is played once through, from its first bar to its last ring. */
 (root => {
   const BPM = 108, BEATS = 128, VERSE = 64, SPB = 60 / BPM, SR = 44100;
-  const N = Math.round(BEATS * SPB * SR);
+  const TAIL = 2.5; // seconds left at the end of a recording for the last notes to ring away
   // Off-beats land late: that is the swing.
-  const swing = b => { const w = Math.floor(b + 1e-6), f = b - w; return w + (Math.abs(f - .5) < .01 ? .64 : f); };
+  const swing = (b, sw) => { const w = Math.floor(b + 1e-6), f = b - w; return w + (Math.abs(f - .5) < .01 ? sw : f); };
   const hz = m => 440 * 2 ** ((m - 69) / 12);
 
   // ---------- The arrangement. Notes are [beat, length, midi, velocity]. ----------
@@ -33,7 +34,7 @@
   ].map(n => [...n, n[1] > 1.2 ? .95 : .8]);
 
   const V = { F:[57,60,62,67], Gm:[58,62,65,69], C:[58,62,64,67], Am:[55,60,64,67], Dm:[57,60,64,65],
-    Cm:[58,62,63,67], F7:[57,62,63,67], Bb:[55,60,62,65], D7:[60,63,66,69], G7:[53,57,59,64], Cs:[58,60,62,65] };
+    Cm:[58,62,63,67], F7:[57,62,63,67], Bb:[55,60,62,65], D7:[60,63,66,69], G7:[53,57,59,64], Cs:[58,60,62,65], A7:[55,61,64,67], Eb:[58,62,65,67] };
   const changes = ('F F Gm C Am Dm Cm F7 Bb Bb F D7 G7 G7 Gm C F F Gm C Am Dm Cm F7 Bb Bb F D7 Gm C F Cs ' +
     'F F Am Dm F F7 Bb Bb Gm Gm C C Gm C F Dm F F Am Dm F F7 Bb D7 Gm Gm Am Dm Gm C F Cs').split(' ');
   const comp = [[0,1.5],[1,2.5],[0,1.5,3],[1,2,3.5],[1.5,3],[1,2],[0,1.5,3],[0,2],
@@ -43,7 +44,7 @@
   const piano = [];
   comp.forEach((hits, bar) => hits.forEach((h, i) => {
     const push = h % 1 ? .5 : 0, ch = V[changes[Math.floor((bar * 4 + h + push) / 2) % 64]];
-    const len = h % 1 ? 1.2 : (i === hits.length - 1 ? 1.1 : .7);
+    const len = h % 1 ? 1.2 : (bar === 31 ? 3 : i === hits.length - 1 ? 1.1 : .7);
     ch.forEach((m, k) => piano.push([bar * 4 + h, len, m, .52 + (k === 3 ? .16 : 0) + (h % 1 ? .08 : 0)]));
   }));
   piano.push([30.5,.5,76,.6],[31,.5,74,.6],[31.5,.6,70,.55],[61.5,.5,72,.6],[62,.5,74,.6],[62.5,.5,77,.68],[63,.9,79,.7],
@@ -53,8 +54,8 @@
   const bass = [41,40,38,36, 31,34,36,40, 45,40,38,41, 36,39,41,45, 46,45,43,41, 45,41,38,42, 43,41,40,38, 43,38,36,40,
     41,36,38,40, 43,34,36,40, 45,43,38,37, 36,43,41,45, 46,43,41,38, 36,41,38,42, 43,38,36,40, 41,45,43,36,
     41,36,41,43, 45,40,38,40, 41,36,39,45, 46,41,38,42, 43,38,43,41, 40,36,40,42, 43,38,36,40, 41,45,38,40,
-    41,43,45,46, 45,40,38,40, 41,36,39,45, 46,41,38,42, 43,38,43,44, 45,40,38,42, 43,38,36,40, 41,45,43,36]
-    .map((m, i) => [i, .95, m, i % 4 === 0 ? .95 : .8]);
+    41,43,45,46, 45,40,38,40, 41,36,39,45, 46,41,38,42, 43,38,43,44, 45,40,38,42, 43,38,36,40, 41]
+    .map((m, i) => [i, i === 124 ? 3 : .95, m, i % 4 === 0 ? .95 : .8]);
   [7,15,23,31,47,55,71,79,87,95,111,119].forEach(b => bass.push([b + .5, .3, bass[b][2], .45]));
   bass.sort((a, b) => a[0] - b[0]);
 
@@ -72,16 +73,84 @@
   bells.push([30,2,72,.55],[31,2,76,.55],[62,2,72,.6], ...later([[30,2,77,.55],[62,2,72,.55]]));
   bells.sort((a, b) => a[0] - b[0]);
 
-  const drums = Array.from({ length: BEATS }, (_, b) => [b, 1, b % 2 ? 1 : 0, b % 2 ? 1 : .6]);
-  const parts = { drums, sax, piano, bass, vibes, bells };
-  for (const p in parts) parts[p].forEach(n => { n.push(swing(n[0]) * SPB); });   // n[4] = seconds
+  const jingle = { id: 'jingle', title: 'Jingle Bells', bpm: BPM, meter: 4, end: 124, beats: BEATS, sw: .64, mix: {}, parts: { sax, piano, bass, vibes, bells } };
+
+  // ---------- The other songs: a melody and its chords, and the band works out the rest ----------
+  const ROOT = { F: 41, Gm: 43, C: 36, Am: 45, Dm: 38, Cm: 36, F7: 41, Bb: 46, D7: 38, G7: 43, Cs: 36, A7: 45, Eb: 39 };
+  // Plain chords for the parts that carry the tune, and piano voicings that leave them room
+  const TRIAD = { F: [5,9,0], Gm: [7,10,2], C: [0,4,7], Am: [9,0,4], Dm: [2,5,9], Cm: [0,3,7], F7: [5,9,0], Bb: [10,2,5], G7: [7,11,2], Cs: [0,5,7], A7: [9,1,4], Eb: [3,7,10] };
+  const SOFT = { ...V, Gm: [58,62,65,67], Dm: [57,60,62,65], F7: [57,60,63,67], Eb: [58,63,65,67] };
+  function arrange({ id, title, bpm, meter, end, beats, sw, up = 0, slow = false, mix = {}, tune, chords, hits, ring, vibe, peal }) {
+    let t = 0; const segs = chords.trim().split(/\s+/).map(c => { const [ch, n] = c.split(':'), q = { ch, from: t, n: +n }; t += +n; return q; }), at = b => segs.findLast(q => b >= q.from - 1e-6) || segs[0];
+    const piano = [], bass = [], vibes = [], bells = [], last = at(end).ch, V = SOFT, nearest = (list, to, not) => list.reduce((a, m) => m !== not && Math.abs(m - to) < Math.abs(a - to) ? m : a, 999);
+    for (let bar = 0; bar * meter < end; bar++) { const b0 = bar * meter;
+      if (slow) for (let i = 0; i < meter * 2; i++) { const b = b0 + i / 2; if (b < end) piano.push([b, 1.6, V[at(b).ch][[0, 1, 2, 3, 2, 1][i % 6]], i ? .5 : .62]); } // a rolling left hand
+      else hits[bar % hits.length].forEach((h, i, a) => { const b = b0 + h, off = h % 1 ? .5 : 0; if (b < end) V[at(b + off).ch].forEach((m, k) => piano.push([b, off ? 1.1 : i === a.length - 1 ? 1 : .7, m, .52 + (k === 3 ? .16 : 0) + off * .16])); });
+    }
+    // The vibraphone and the bells take every note from the tune or from the plain chord under it
+    const fits = (m, b) => TRIAD[at(b).ch].includes(m % 12), tones = (b, lo, hi) => Array.from({ length: hi - lo + 1 }, (_, i) => lo + i).filter(m => fits(m, b)), sung = (a, z) => tune.filter(n => n[0] >= a - 1e-6 && n[0] < z - 1e-6 && n[0] < end);
+    const play = { // each works over the beats from a to z
+      double: (a, z, v = .7) => sung(a, z).forEach(([b, d, m]) => vibes.push([b, d, m + 12, v])), // the tune itself, high up
+      thirds: (a, z, v = .7) => sung(a, z).forEach(([b, d, m]) => { const under = tones(b, m + 4, m + 9).at(-1); if (fits(m, b) && under) vibes.push([b, d, under, v]); }), // the nearest chord note under the tune
+      pahpah: (a, z, v = .55) => { for (let b = a; b < z && b < end; b++) if (b % meter) tones(b, 72, 82).slice(0, 2).forEach(m => vibes.push([b, .5, m, v])); }, // the two light beats of a waltz
+      echo: (a, z, v = .55) => sung(a, z).filter(n => n[1] > 2.5).forEach(([b, , m]) => { for (const k of [1, 2]) if (b + k < end) { const up = tones(b + k, m + 12, m + 24); vibes.push([b + k, .9, up[k] ?? up.at(-1), v]); } }) }; // under a held note, two more climb the chord
+    vibe(play);
+    // A bell rings the note being sung on that beat, or the root when the tune is only passing through
+    const toll = (b, d, v = .9) => { if (b >= end) return; const n = tune.find(n => n[0] <= b + 1e-6 && n[0] + n[1] > b + .1), m = n && fits(n[2], b) ? n[2] : tones(b, 65, 77).find(m => m % 12 === TRIAD[at(b).ch][0]); bells.push([b, d, m < 65 ? m + 12 : m, v]); };
+    peal(toll, bells);
+    segs.forEach((q, i) => { const r0 = ROOT[q.ch], next = segs[i + 1] && ROOT[segs[i + 1].ch], fifth = r0 + 7 > 48 ? r0 - 5 : r0 + 7;
+      for (let k = 0; k < q.n; k++) { const b = q.from + k; if (b >= end) break; const lead = next && nearest(Array.from({ length: 13 }, (_, i) => 36 + i).filter(m => m !== r0 && TRIAD[q.ch].includes(m % 12)), next, next); if (slow) { if (k === 0) bass.push([b, 2, r0, .9]); else if (k === 2) bass.push([b, .9, fifth, .6]); continue; }
+        bass.push([b, .95, !k ? r0 : k === q.n - 1 && next && next !== r0 ? lead : fifth, k ? .8 : .95]); } });
+    // Everyone lands together
+    V[last].forEach((m, k) => piano.push([end, 3, m, .56 + (k === 3 ? .14 : 0)])); bass.push([end, 3, ROOT[last], .95]); bells.push([end, 4, tones(end, 69, 80).find(m => m % 12 === TRIAD[last][0]), .9]);
+    tones(end, 72, 90).slice(0, 4).forEach((m, k) => vibes.push([end + k * .5, k === 3 ? 3 : .6, m, .5 + k * .05]));
+    const lift = notes => notes.sort((a, b) => a[0] - b[0]).map(([b, d, m, v]) => [b, d, m + up, v]);
+    return { id, title, bpm, meter, end, beats, sw, slow, mix, ring, parts: { sax: lift(tune.map(n => [...n, n[1] > 1.2 ? .95 : .82])), piano: lift(piano), bass: lift(bass), vibes: lift(vibes), bells: lift(bells) } }; }
+  const from = (b0, notes) => notes.map(([b, d, m]) => [b + b0, d, m]);
+
+  // Deck the Halls: a brisk swing, twice through
+  const hall = [[0,1.45,72],[1.5,.45,70],[2,.9,69],[3,.9,67],[4,.9,65],[5,.9,67],[6,.9,69],[7,.9,65]], fala = [[8,.45,67],[8.5,.45,69],[9,.45,70],[9.5,.45,67],[10,1.45,69],[11.5,.45,67],[12,.9,65],[13,.9,64],[14,1.7,65]];
+  const halls = [...hall, ...fala, ...from(16, [...hall, ...fala]),
+    ...from(32, [[0,1.45,67],[1.5,.45,69],[2,.9,70],[3,.9,67],[4,1.45,69],[5.5,.45,70],[6,.9,72],[7,.9,67],[8,.45,69],[8.5,.45,71],[9,.9,72],[10,.45,74],[10.5,.45,76],[11,.9,77],[12,.9,76],[13,.9,74],[14,1.7,72]]),
+    ...from(48, [...hall, [8,.45,74],[8.5,.45,74],[9,.45,74],[9.5,.45,74],[10,1.45,72],[11.5,.45,70],[12,.9,69],[13,.9,67],[14,1.7,65]])];
+  const hallsChords = 'F:2 Am:2 Dm:2 F:2 C:2 F:2 Cs:1 C:1 F:2  F:2 Am:2 Dm:2 F:2 C:2 Dm:2 Cs:1 C:1 F:2  C:4 F:2 C:2 F:2 G7:2 C:1 G7:1 C:2  F:2 Am:2 Dm:2 F:2 Bb:2 F:2 F:1 C:1 F:2 ';
+  const deck = arrange({ id: 'deck', title: 'Deck the Halls', bpm: 152, meter: 4, end: 126, beats: 130, sw: .62, up: 2, tune: [...halls, ...from(64, halls)], chords: hallsChords + hallsChords, hits: comp.slice(0, 16),
+    // The vibraphone answers every "fa la la"; the second time round it sings along underneath as well
+    ring: { bells: .3, vibes: .3 }, vibe: p => { for (const c of [0, 64]) for (const q of [0, 16, 32, 48]) { if (c) p.thirds(c + q, c + q + 8, .6); else p.pahpah(c + q, c + q + 8, .42); p.double(c + q + 8, c + q + 16); } },
+    peal: toll => { for (let b = 0; b < 126; b += 4) { toll(b, b % 16 === 12 ? 1 : 2); if (b % 16 === 12) toll(b + 2, 2, .7); } } });
+
+  // We Wish You a Merry Christmas: a jazz waltz. Two bars in, then wish, wish, tidings, wish
+  const wishes = [[-1,.9,60],[0,.9,65],[1,.45,65],[1.5,.45,67],[2,.45,65],[2.5,.45,64],[3,.9,62],[4,.9,62],[5,.9,62],[6,.9,67],[7,.45,67],[7.5,.45,69],[8,.45,67],[8.5,.45,65],[9,.9,64],[10,.9,60],[11,.9,60],
+    [12,.9,69],[13,.45,69],[13.5,.45,70],[14,.45,69],[14.5,.45,67],[15,.9,65],[16,.9,62],[17,.45,60],[17.5,.45,60],[18,.9,62],[19,.9,67],[20,.9,64],[21,1.8,65]];
+  const tidings = [[-1,.9,60],[0,.9,65],[1,.9,65],[2,.9,65],[3,1.8,64],[5,.9,64],[6,.9,65],[7,.9,64],[8,.9,62],[9,1.8,60],[11,.9,67],[12,.9,69],[13,.9,67],[14,.9,65],[15,.9,72],[16,.9,60],[17,.45,60],[17.5,.45,60],[18,.9,62],[19,.9,67],[20,.9,64],[21,1.8,65]];
+  const wishChords = 'F:3 Bb:3 G7:3 C:3 A7:3 Dm:3 Gm:1 C:2 F:3 ';
+  const wish = arrange({ id: 'wish', title: 'We Wish You a Merry Christmas', bpm: 156, meter: 3, end: 99, beats: 103, sw: .62, tune: [...from(6, wishes), ...from(30, wishes), ...from(54, tidings), ...from(78, wishes)],
+    chords: 'F:3 C:3 ' + wishChords + wishChords + 'F:3 C:3 G7:3 C:3 F:3 Dm:3 Gm:1 C:2 F:3 ' + wishChords, hits: [[0,1.5],[1,2],[0,1.5],[1,2],[0,2],[1,2],[.5,2],[1,2]],
+    // Light off-beats, then harmony, then the tune itself on top for the last verse. The bells peal the introduction and mark each bar.
+    ring: { bells: .28, vibes: .22 }, vibe: p => { p.pahpah(0, 29); p.thirds(29, 77); p.double(77, 99); },
+    peal: (toll, bells) => { [77, 72, 69, 76, 72, 67].forEach((m, b) => bells.push([b, 1, m, .8])); for (let b = 6; b < 99; b += 3) toll(b, 3); } });
+
+  // Silent Night: slow and hushed, once through
+  const calm = [[0,1.45,65],[1.5,.45,67],[2,.95,65],[3,2.7,62]], mild = [[0,1.9,67],[2,.95,67],[3,1.45,70],[4.5,.45,69],[5,.95,67],[6,1.45,65],[7.5,.45,67],[8,.95,65],[9,2.7,62]];
+  const silent = arrange({ id: 'silent', title: 'Silent Night', bpm: 92, meter: 3, end: 69, beats: 73, sw: .5, slow: true, mix: { drums: .42, sax: .9, piano: 1.05, bass: .85, vibes: .95, bells: .9 },
+    tune: [...calm, ...from(6, calm), [12,1.9,72],[14,.95,72],[15,2.7,69],[18,1.9,70],[20,.95,70],[21,2.7,65], ...from(24, mild), ...from(36, mild),
+      [48,1.9,72],[50,.95,72],[51,1.45,75],[52.5,.45,72],[53,.95,69],[54,2.8,70],[57,2.8,74],[60,1.45,70],[61.5,.45,65],[62,.95,62],[63,1.45,65],[64.5,.45,63],[65,.95,60],[66,2.95,58],[69,3,58]],
+    chords: 'Bb:3 Bb:3 Gm:3 Gm:3 F7:3 F7:3 Bb:3 Bb:3 Eb:3 Eb:3 Bb:3 Gm:3 Eb:3 Eb:3 Bb:3 Gm:3 Cm:3 F7:3 Bb:3 Gm:3 Bb:3 F7:3 Eb:3 Bb:3',
+    // The vibraphone is a music box, playing the tune high and quiet; one soft bell every other bar
+    ring: { bells: .6, vibes: .6 }, vibe: p => { p.double(0, 69, .6); p.echo(0, 69, .38); }, peal: toll => { for (let b = 0; b < 69; b += 6) toll(b, 6, .7); } });
+
+  const songs = [jingle, deck, wish, silent];
+  for (const s of songs) { s.spb = 60 / s.bpm; s.length = s.beats * s.spb; s.n = Math.round((s.length + TAIL) * SR);
+    s.parts.drums = Array.from({ length: s.end + 1 }, (_, b) => { const k = b % s.meter, back = s.meter === 4 ? k % 2 : k === 1 ? 1 : 0; return [b, 1, back, k ? back ? 1 : .6 : .8]; }).filter(n => !s.slow || n[0] % 3 !== 2);
+    for (const p in s.parts) s.parts[p].forEach(n => { n.push(swing(n[0], s.sw) * s.spb); }); }   // n[4] = seconds
 
   // ---------- Synthesis ----------
   const rng = s => () => ((s = Math.imul(s ^ s >>> 15, 1 | s) + 0x6D2B79F5 | 0, (s ^ s >>> 14) >>> 0) / 2147483648 - 1);
   // State-variable filter: returns [low, band, high] through the closure.
   const svf = (f, q) => { const g = Math.tan(Math.PI * Math.min(f, SR * .45) / SR), k = 1 / q, a = 1 / (1 + g * (g + k)); let s1 = 0, s2 = 0;
     return (x, o) => { const v3 = x - s2, v1 = a * s1 + g * a * v3, v2 = s2 + g * v1; s1 = 2 * v1 - s1; s2 = 2 * v2 - s2; return o === 0 ? v2 : o === 1 ? v1 : x - k * v1 - v2; }; };
-  const put = (out, t, len, fn) => { const i0 = Math.round(t * SR), n = Math.round(len * SR), L = out.length;
+  let wrap = true; // the overture's tails come round to its start; a song's simply ring out
+  const put = (out, t, len, fn) => { const i0 = Math.round(t * SR), L = out.length, n = Math.min(Math.round(len * SR), wrap ? Infinity : L - i0);
     for (let i = 0; i < n; i++) out[(i0 + i + L) % L] += fn(i, i / SR); };
   // A decaying partial as a rotating phasor: two multiplies per sample.
   const ring = (out, t, f, amp, decay, len, attack = .002) => { if (f > SR * .45) return;
@@ -103,18 +172,21 @@
   };
 
   const make = {
-    drums(o) { const r = rng(7), at = b => swing(b) * SPB;
-      for (let b = 0; b < BEATS; b++) { const t = b * SPB, back = b % 2, bar = b >> 2, fillBar = bar % 4 === 3 && b % 4 >= 2;
-        hit.kick(o, t, b % 4 === 0 ? .95 : b % 4 === 2 ? .62 : .24);
-        if (b % 8 === 5) hit.kick(o, at(b + .5), .5);
-        hit.hat(o, t, back ? .3 : .2, r); if (back) hit.hat(o, at(b + .5), .17, r); if (b % 16 === 13) hit.hat(o, at(b + .5), .2, r, 1);
-        if (back && !fillBar) hit.snare(o, t, .5, r);
-        if (b % 8 === 6) hit.snare(o, at(b + .5), .17, r); }
-      // Every fourth bar: a triplet run down the drums into the next phrase
-      for (let b = 14; b < BEATS; b += 16) [[0, 0], [1/3, 0], [2/3, 170], [1, 170], [4/3, 128], [5/3, 98]].forEach(([f, pitch], k) => pitch ? hit.tom(o, (b + f) * SPB, .42 + k * .04, pitch) : hit.snare(o, (b + f) * SPB, .3 + k * .1, r)); },
+    drums(o, S) { const r = rng(7), { spb, end, meter } = S, at = b => swing(b, S.sw) * spb;
+      if (S.slow) { for (let b = 0; b < end; b++) { const k = b % 3; if (!k) hit.kick(o, b * spb, b % 6 ? .5 : .75); else hit.hat(o, b * spb, k === 1 ? .26 : .18, r); if (b % 6 === 4) hit.snare(o, b * spb, .16, r); if (b % 12 === 11) hit.tom(o, at(b + .5), .2, 128); } hit.kick(o, end * spb, .7); return; } // barely there
+      const run = b => [[0, 0], [1/3, 0], [2/3, 170], [1, 170], [4/3, 128], [5/3, 98]].forEach(([f, pitch], k) => pitch ? hit.tom(o, (b + f) * spb, .42 + k * .04, pitch) : hit.snare(o, (b + f) * spb, .3 + k * .1, r));
+      for (let b = 0; b < end; b++) { const t = b * spb, bar = b / meter | 0, k = b % meter, busy = b >= end - 2 || bar % 4 === 3 && k >= meter - 2;
+        if (meter === 3) { if (!k) hit.kick(o, t, bar % 2 ? .7 : .95); else if (k === 2) hit.kick(o, at(b + .5), bar % 2 ? .3 : 0);
+          hit.hat(o, t, k ? .3 : .2, r); if (k === 1) hit.hat(o, at(b + .5), .17, r); if (k && !busy) hit.snare(o, t, k === 1 ? .42 : .2, r); }
+        else { const back = b % 2; hit.kick(o, t, k === 0 ? .95 : k === 2 ? .62 : .24); if (b % 8 === 5) hit.kick(o, at(b + .5), .5);
+          hit.hat(o, t, back ? .3 : .2, r); if (back) hit.hat(o, at(b + .5), .17, r); if (b % 16 === 13) hit.hat(o, at(b + .5), .2, r, 1);
+          if (back && !busy) hit.snare(o, t, .5, r); if (b % 8 === 6) hit.snare(o, at(b + .5), .17, r); }
+        // Every fourth bar, and once more before the last chord: a triplet run down the drums
+        if (b === end - 2 || bar % 4 === 3 && k === meter - 2 && b < end - 4) run(b); }
+      hit.kick(o, end * spb, .95); hit.snare(o, end * spb, .5, r); hit.hat(o, end * spb, .25, r, 1); },
 
-    bass(o) { const r = rng(3);
-      for (const [b, d, m, v, t] of bass) { const f = hz(m), len = Math.min(d * SPB + .1, .62), n = len * SR | 0;
+    bass(o, S) { const r = rng(3);
+      for (const [b, d, m, v, t] of S.parts.bass) { const f = hz(m), len = Math.min(d * S.spb + .1, d > 1 ? 1.7 : .62), n = len * SR | 0;
         // Plucked string (Karplus-Strong) with a rounded pluck, plus a sine for the wooden body.
         const P = SR / f - .5, D = Math.floor(P), fr = P - D, buf = new Float32Array(D + 2), lp = svf(620, .7), body = svf(190, 1.2);
         for (let i = 0; i < buf.length; i++) buf[i] = lp(r(), 0) * 2.2 + (i < D * .22 ? .5 : -.14);
@@ -125,27 +197,29 @@
           return e * v * (y * .75 + body(y, 1) * .5 + .34 * Math.sin(2 * Math.PI * f * s) * Math.exp(-s * 2.4) + .13 * Math.sin(4 * Math.PI * f * s) * Math.exp(-s * 4)); });
       } },
 
-    piano(o) { const r = rng(5);
-      for (const [b, d, m, v, t] of piano) { const f = hz(m), at = t + Math.abs(r()) * .012, len = d * SPB + .22;
+    piano(o, S) { const r = rng(5);
+      for (const [b, d, m, v, t] of S.parts.piano) { const f = hz(m), at = t + Math.abs(r()) * .012, len = d * S.spb + .22;
         for (let h = 1; h <= 14; h++) { const fh = f * h * Math.sqrt(1 + .0004 * h * h); if (fh > 9000) break;
           const a = v * .3 * h ** -1.15 * Math.exp(-h * .2 * (1.25 - v)) * (h % 7 ? 1 : .25), dec = 1.5 * (220 / f) ** .4 / (1 + h * .32);
           ring(o, at, fh * .99975, a * .6, dec, len); ring(o, at, fh * 1.0003, a * .5, dec * 1.5, len); }
         const k = svf(1100, 1); put(o, at, .03, (i, s) => k(r(), 1) * v * .05 * Math.exp(-s * 130)); } },
 
-    vibes(o) { for (const [b, d, m, v, t] of vibes) { const f = hz(m), len = Math.min(d * SPB + 1.1, 3), i0 = t;
+    vibes(o, S) { for (const [b, d, m, v, t] of S.parts.vibes) { const f = hz(m), len = Math.min(d * S.spb + (S.ring ? S.ring.vibes : 1.1), 3), i0 = t;
         const tmp = new Float32Array(len * SR + 2 | 0);
         ring(tmp, 0, f, v * .5, 1.5, len, .003); ring(tmp, 0, f * 3.984, v * .11, .35, Math.min(len, 1.4), .001); ring(tmp, 0, f * 9.9, v * .035, .06, .3, .001);
         put(o, t, len, (i) => tmp[i] * (.78 + .22 * Math.sin(2 * Math.PI * 5.0625 * (i0 + i / SR)))); } },
 
-    bells(o) { const r = rng(11);
-      for (const [b, d, m, v, t] of bells) { const f = hz(m);
-        [[.5,.22,3],[1,.5,2.6],[2,.34,1.7],[2.99,.2,1.1],[4.17,.13,.7],[5.43,.08,.42],[6.8,.05,.26]].forEach(([k, a, dec]) => { ring(o, t, f * k, v * a * .4, dec, 4.2, .002); ring(o, t, f * k * 1.0016, v * a * .22, dec, 4.2, .002); }); }
-      for (let b = 0; b < BEATS; b++) { hit.sleigh(o, b * SPB, b % 2 ? .05 : .028, r); if (b % 2) hit.sleigh(o, swing(b + .5) * SPB, .02, r); } },
+    bells(o, S) { const r = rng(11);
+      for (const [b, d, m, v, t] of S.parts.bells) { const f = hz(m);
+        // Where the chords move quickly the bells are handbells: purer, and damped before the harmony changes under them
+        const q = S.ring?.bells, set = q ? [[1,.55,2.6],[2,.26,1.7],[3,.13,1.1],[4.17,.04,.4]] : [[.5,.22,3],[1,.5,2.6],[2,.34,1.7],[2.99,.2,1.1],[4.17,.13,.7],[5.43,.08,.42],[6.8,.05,.26]], len = q ? Math.min(4.2, d * S.spb + q) : 4.2;
+        set.forEach(([k, a, dec]) => { ring(o, t, f * k, v * a * .4, dec * (q ? .3 + q : 1), len, .002); ring(o, t, f * k * 1.0016, v * a * .22, dec * (q ? .3 + q : 1), len, .002); }); }
+      for (let b = 0; b <= S.end; b++) { const k = b % S.meter, back = S.meter === 4 ? k % 2 : k === 1; if (S.slow && k) continue; hit.sleigh(o, b * S.spb, back ? .05 : .028, r); if (back) hit.sleigh(o, swing(b + .5, S.sw) * S.spb, .02, r); } },
 
     // Tenor sax, an octave under the written line. One continuous breath: pitch and air pressure are
     // drawn across the whole tune first, so notes lean into each other the way a player slurs them.
-    sax(o) { const r = rng(9), B = 32, K = Math.ceil(N / B) + 2, semi = new Float32Array(K), air = new Float32Array(K), tongue = new Float32Array(K), shake = new Float32Array(K);
-      const line = sax.map(([b, d, m, v, t]) => ({ s: t + .022 + r() * .008, e: t + .022 + d * SPB, m: m - 12, v, long: d > 1.2 }));
+    sax(o, S) { const r = rng(9), N = o.length, B = 32, K = Math.ceil(N / B) + 2, semi = new Float32Array(K), air = new Float32Array(K), tongue = new Float32Array(K), shake = new Float32Array(K);
+      const line = S.parts.sax.map(([b, d, m, v, t]) => ({ s: t + .022 + r() * .008, e: t + .022 + d * S.spb, m: m - 12, v, long: d > 1.2 }));
       line.forEach((n, i) => { const q = line[i + 1]; n.tied = q && q.s - n.e < .09; if (n.tied) n.e = q.s; });
       let i = 0, drift = 0, lvl = 0, base = line[0].m;
       for (let k = 0; k < K; k++) { const t = k * B / SR; while (i < line.length - 1 && t >= line[i + 1].s) i++;
@@ -168,9 +242,9 @@
   };
 
   const loud = { drums: .072, sax: .1, piano: .07, bass: .1, vibes: .05, bells: .048 };
-  function render(name) { const o = new Float32Array(N); make[name](o); let mean = 0, sq = 0;
+  function render(S, name) { const N = S.n, o = new Float32Array(N); wrap = false; make[name](o, S); wrap = true; let mean = 0, sq = 0;
     for (let i = 0; i < N; i++) mean += o[i]; mean /= N; for (let i = 0; i < N; i++) { o[i] -= mean; sq += o[i] * o[i]; }
-    const g = loud[name] / Math.sqrt(sq / N); for (let i = 0; i < N; i++) o[i] = Math.tanh(o[i] * g * .9) / .9; return o; }
+    const g = loud[name] * (S.mix[name] || 1) / Math.sqrt(sq / N); const off = .4 * SR; for (let i = 0; i < N; i++) o[i] = Math.tanh(o[i] * g * .9) / .9 * Math.min(1, (N - 1 - i) / off); return o; }
   // One bar of toms, cymbal and sleigh bells for when the globe is shaken.
   function fill() { const o = new Float32Array(SPB * 7 * SR | 0), r = rng(21);
     for (let k = 0; k < 12; k++) k < 5 ? hit.snare(o, k / 3 * SPB, .16 + .04 * k, r) : hit.tom(o, k / 3 * SPB, .34 + .015 * k, [175, 150, 128, 98][Math.min(3, (k - 5) >> 1)]);
@@ -210,11 +284,13 @@
     for (let k = 0; k < 20; k++) { const u = k / 19; strike(L, R, .02 + 1.5 * u ** .85 + Math.abs(r()) * .03, hz(scale[Math.min(12, u * 12 + Math.abs(r()) * 1.4 | 0)]), .16 * Math.sin(Math.PI * (.12 + .8 * u)), .2 + .6 * u, GLASS, 2.3); }
     return level(d, .02); }
 
-  const cook = name => name === 'fill' ? fill() : name === 'overture' ? overture() : name === 'shimmer' ? shimmer() : render(name);
+  // A band part is named by song and player: 'deck/piano'
+  const find = name => { const [id, p] = name.split('/'); return [songs.find(s => s.id === id), p]; };
+  const cook = name => name === 'fill' ? fill() : name === 'overture' ? overture() : name === 'shimmer' ? shimmer() : render(...find(name));
   // The page plays recordings of all this (music/*.mp3, made by tools/record.mjs) and only falls back to cooking it live.
-  // Each recording starts PAD samples early, with the loop's own ending, so a decoder's delay can never open a gap.
-  const PAD = 8192, size = name => name === 'fill' ? SPB * 7 * SR | 0 : name === 'overture' ? IN : name === 'shimmer' ? 4 * SR : N;
-  root.Music = { BPM, BEATS, SPB, SR, N, parts, cook, PAD, size };
+  // Each recording starts PAD samples early, (the overture with its own ending, a song with silence), so a decoder's delay never matters.
+  const PAD = 8192, size = name => name === 'fill' ? SPB * 7 * SR | 0 : name === 'overture' ? IN : name === 'shimmer' ? 4 * SR : find(name)[0].n;
+  root.Music = { SR, SPB, songs, cook, PAD, size };
   if (typeof document === 'undefined' && typeof importScripts === 'function')
     onmessage = e => { for (const name of e.data) { const d = cook(name); postMessage({ name, d }, [d.buffer]); } };
 })(globalThis);
