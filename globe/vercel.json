@@ -1,0 +1,8 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "trailingSlash": false,
+  "rewrites": [
+    { "source": "/ig", "destination": "/index.html" },
+    { "source": "/linkedin", "destination": "/index.html" }
+  ]
+}
