@@ -100,7 +100,7 @@ nav button:active, .round:active { transform: scale(.96); }
 .ready.open[data-scene="1"]:not([data-hurry]) #skip, .told.tell[data-scene="1"]:not(.open) #skip { opacity: .8; visibility: visible; }
 .ready[data-scene="2"] #skip { opacity: 1; visibility: visible; color: var(--ink); }
 
-[data-hurry] #once, [data-hurry] #awaits { animation: none !important; }
+[data-hurry].ready #once, [data-hurry] #awaits { animation: none !important; } /* if the village is not up yet, the first line keeps whoever is waiting company */
 [data-scene="1"] #dark { visibility: hidden; opacity: 0; } #dark { transition: transform .18s ease-out, background-color .18s ease-out, border-color .18s ease-out, box-shadow .18s ease-out, opacity .8s ease; }
 
 /* ---------- Dark mode: the same night, hours later ---------- */

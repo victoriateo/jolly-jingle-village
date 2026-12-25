@@ -190,7 +190,10 @@
     return level(d, .02); }
 
   const cook = name => name === 'fill' ? fill() : name === 'overture' ? overture() : name === 'shimmer' ? shimmer() : render(name);
-  root.Music = { BPM, BEATS, SPB, SR, N, parts, cook };
+  // The page plays recordings of all this (music/*.mp3, made by tools/record.mjs) and only falls back to cooking it live.
+  // Each recording starts PAD samples early, with the loop's own ending, so a decoder's delay can never open a gap.
+  const PAD = 8192, size = name => name === 'fill' ? SPB * 7 * SR | 0 : name === 'overture' ? IN : name === 'shimmer' ? 4 * SR : N;
+  root.Music = { BPM, BEATS, SPB, SR, N, parts, cook, PAD, size };
   if (typeof document === 'undefined' && typeof importScripts === 'function')
     onmessage = e => { for (const name of e.data) { const d = cook(name); postMessage({ name, d }, [d.buffer]); } };
 })(globalThis);

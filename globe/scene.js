@@ -1,5 +1,6 @@
 /* The snow globe: village, weather and the way each house moves to its part. */
-window.GlobeScene = function (canvas, on) {
+// Built in small steps: each `yield` lets the page breathe, so a tap is answered even while the village is going up.
+window.GlobeScene = function* (canvas, on) {
   const T = THREE, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const R = 6, CY = 2.2, rand = (s => () => (s = (s * 16807) % 2147483647) / 2147483647)(20261224);
   const rr = (a, b) => a + (b - a) * rand(), clamp = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -24,12 +25,14 @@ window.GlobeScene = function (canvas, on) {
   const stripes = (a, b) => lam('#fff', { side: T.DoubleSide, map: tex(cv(256, 64, (g, w, h) => { for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? a : b; g.fillRect(i * 32, 0, 32, h); } dabs(g, w, h, 60, ['#fff', '#642'], 14); })) });
   const redStripe = stripes('#cf2f33', '#fdf3e2'), greenStripe = stripes('#256b4c', '#fdf3e2');
 
+  yield;
   // ---------- Lights ----------
   const hemi = new T.HemisphereLight('#bcd3ff', '#7280ad', 2); scene.add(hemi);
   const moon = new T.DirectionalLight('#dbe6ff', 1.75); moon.position.set(-7, 13, 11); moon.castShadow = true; moon.shadow.mapSize.set(2048, 2048); moon.shadow.bias = -.0006; moon.shadow.normalBias = .03; moon.shadow.radius = 5;
   Object.assign(moon.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7, near: 2, far: 32 }); scene.add(moon);
   const treeL = new T.PointLight('#ffb14a', 5, 7, 1.6); treeL.position.set(0, 1.6, 2.6); town.add(treeL);
 
+  yield;
   // ---------- Ground, sky, glass and base ----------
   const groundT = tex(cv(1024, 1024, (g, w, h) => { g.fillStyle = '#e9f0fb'; g.fillRect(0, 0, w, h); dabs(g, w, h, 1500, ['#b9cdec', '#ffffff', '#cbdaf3', '#fff'], 34, .35);
     // Footprints wander between the stalls and the tree.
@@ -38,7 +41,8 @@ window.GlobeScene = function (canvas, on) {
   const drifts = Array.from({ length: 26 }, () => { const a = rr(0, 6.28), r = rr(4.5, 5.25), w = rr(.3, .65), h = rr(.08, .2); rand(); return [Math.cos(a) * r * .9, Math.sin(a) * r * .9, .8 + w * 1.2, h * 1.5]; }); drifts.push([4.35, 1.3, 1.0, .1]);
   const ease = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
   const lie = (x, z) => { let y = 0; for (const [a, b, w, h] of drifts) { const d = ((x - a) ** 2 + (z - b) ** 2) / (w * w); if (d < 1) y += h * (1 - d) ** 3; } const r = Math.hypot(x, z); return .3 * (1 - Math.exp(-y / .3)) * (1 - ease((r - 4.75) / .65)) - .1 * ease((r - 4.9) / .53) ** 2; };
-  { const RN = 72, AN = 160, P = [], U = [], I = []; for (let i = 0; i <= RN; i++) for (let j = 0; j < AN; j++) { const r = 5.43 * i / RN, a = j / AN * Math.PI * 2, x = Math.cos(a) * r, z = Math.sin(a) * r; P.push(x, lie(x, z), z); U.push(.5 + x / 11.24, .5 - z / 11.24); if (i < RN) { const p = i * AN + j, q = i * AN + (j + 1) % AN; I.push(p, q, p + AN, q, q + AN, p + AN); } }
+  { const RN = 72, AN = 160, P = [], U = [], I = []; for (let i = 0; i <= RN; i++) { if (i % 9 === 0) yield; for (let j = 0; j < AN; j++) { const r = 5.43 * i / RN, a = j / AN * Math.PI * 2, x = Math.cos(a) * r, z = Math.sin(a) * r; P.push(x, lie(x, z), z); U.push(.5 + x / 11.24, .5 - z / 11.24); if (i < RN) { const p = i * AN + j, q = i * AN + (j + 1) % AN; I.push(p, q, p + AN, q, q + AN, p + AN); } } }
+    yield;
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals(); for (let j = 0; j < AN; j++) g.attributes.normal.setXYZ(j, 0, 1, 0); mesh(g, lam('#fff', { map: groundT }), 0, 0, 0, town).castShadow = false; }
   const prof = []; for (let i = 14; i >= 0; i--) { const y = -.1 - 1.2 * i / 14; prof.push(new T.Vector2(Math.sqrt(R * R * .966 - (y - CY) ** 2), y)); }
   mesh(new T.LatheGeometry(prof, 72), lam('#dfe9f8', { side: T.DoubleSide }), 0, 0, 0, town).castShadow = false;
@@ -64,7 +68,7 @@ window.GlobeScene = function (canvas, on) {
   // A brick-red lacquered stand. The gold is real metal to the renderer: it mirrors a small painted room of candlelight and night sky.
   const pm = new T.PMREMGenerator(gl), envC = tex(cv(512, 256, (g, w, h) => { const d = g.createLinearGradient(0, 0, 0, h); d.addColorStop(0, '#2b3c66'); d.addColorStop(.42, '#8c7a6a'); d.addColorStop(.52, '#f3dcb0'); d.addColorStop(.6, '#6e4a2c'); d.addColorStop(1, '#2a1a14'); g.fillStyle = d; g.fillRect(0, 0, w, h);
     for (const [x, y, a, b, c] of [[60, 50, 60, 34, '#fffaf0'], [190, 84, 26, 60, '#fff0cc'], [330, 60, 70, 20, '#ffe9bd'], [440, 90, 24, 50, '#fff7e4']]) { const q = g.createRadialGradient(0, 0, 0, 0, 0, 1); q.addColorStop(0, c); q.addColorStop(.6, c); q.addColorStop(1, 'rgba(255,240,205,0)'); g.save(); g.translate(x, y); g.scale(a, b); g.fillStyle = q; g.fillRect(-1, -1, 2, 2); g.restore(); } }));
-  envC.mapping = T.EquirectangularReflectionMapping; const env = pm.fromEquirectangular(envC).texture; pm.dispose();
+  yield; envC.mapping = T.EquirectangularReflectionMapping; const env = pm.fromEquirectangular(envC).texture; pm.dispose();
   const lacquer = new T.MeshPhongMaterial({ color: '#b04631', emissive: '#2c0d07', specular: '#6a3a2e', shininess: 34 }), gilt = new T.MeshStandardMaterial({ color: '#e2a640', metalness: 1, roughness: .27, envMap: env, envMapIntensity: 1.25 });
   mesh(new T.LatheGeometry(V2([[0, -2.75], [5.88, -2.75], [5.97, -2.67], [5.95, -2.55], [5.84, -2.44], [5.7, -2.4]]), 96), lacquer, 0, 0, 0, globe);
   mesh(new T.LatheGeometry(V2([[5.6, -2.36], [5.5, -2.26], [5.41, -2.08], [5.34, -1.86], [5.29, -1.6], [5.27, -1.4], [5.28, -1.2]]), 96), lacquer, 0, 0, 0, globe);
@@ -81,6 +85,7 @@ window.GlobeScene = function (canvas, on) {
     for (let i = 0; i < U; i++) { const a = i / U * 6.28319, u = 6.28319 / U, f = i % 2 ? 1 : -1; add(0, a, -1.8, .92); add(1, a + u * .5, -1.8 + f * .12, .56); add(1, a + u * .29, -1.8 + f * .25, .26); add(1, a + u * .71, -1.8 - f * .24, .3); add(1, a + u * .36, -1.8 - f * .22, .13); add(1, a + u * .63, -1.8 + f * .3, .13); }
     for (const [tips, L] of kinds) { const gm = new T.MeshStandardMaterial({ map: foil(tips), metalness: .7, roughness: .34, envMap: env, envMapIntensity: 1.7, emissive: '#7a4a10', emissiveIntensity: .55, transparent: true, depthWrite: false }), lm = new T.MeshBasicMaterial({ map: lip(tips), transparent: true, depthWrite: false });
       for (const [m, o] of [[lm, .012], [gm, .016]]) { const q = new T.InstancedMesh(quad, m, L.length); d.rotation.order = 'YXZ'; L.forEach(([a, y, z], i) => { const R0 = 5.285 + (-1.4 - y) * .2 + o + z * z * .012; d.position.set(Math.sin(a) * R0, y, Math.cos(a) * R0); d.rotation.set(-.21, a, 0); d.scale.setScalar(z); d.updateMatrix(); q.setMatrixAt(i, d.matrix); }); q.renderOrder = o > .013 ? 3 : 2; globe.add(q); } } }
+  yield;
   // ---------- Houses ----------
   const PANE = '#293f5a', DRAPE = '#304866'; // unlit glass: under the moon this reads as #192D50, the drapes a shade lighter
   const S = 200, parts = {}, puffs = [];
@@ -172,6 +177,7 @@ window.GlobeScene = function (canvas, on) {
   // Party walls just behind each shared corner, so the row stays closed from every side even while the houses bounce
   for (const [x, z, a, h] of [[-3.041, -2.012, 0.52, 2.45], [-1.141, -2.600, 0.15, 2.65], [1.141, -2.600, -0.2, 2.35], [2.649, -1.962, -0.5, 2.3], [3.287, -1.526, -0.68, 2.3]]) { const G = new T.Group(); G.position.set(x, 0, z); G.rotation.y = a; town.add(G); block(G, lam('#a58f78'), 0, h / 2, -.2, .3, h, .3); blob(G, 0, h, -.2, .2, .07, .2); }
 
+  yield;
   // ---------- Trees ----------
   const tierGeo = (r, h, n, k) => { const g = new T.ConeGeometry(r, h, n * 8, 1, false), p = g.attributes.position; for (let i = 0; i < p.count; i++) if (p.getY(i) < 0) { const a = Math.atan2(p.getZ(i), p.getX(i)), q = Math.cos(a * n + k) * .13 + 1; p.setX(i, p.getX(i) * q); p.setZ(i, p.getZ(i) * q); p.setY(i, p.getY(i) - (q - 1) * h * .7); } g.computeVertexNormals(); return g; };
   const tg = tierGeo(1, 1, 8, 0), ts = tierGeo(1, 1, 8, 0);
@@ -179,6 +185,7 @@ window.GlobeScene = function (canvas, on) {
     for (let i = 0; i < tiers; i++) { const t = i / tiers, r = W * (1 - t * .8), hh = H * (.5 - t * .16), y = H * (.12 + t * .74) + hh * .42, a = rr(0, 6); const m = mesh(tg, pine, 0, y, 0, G); m.scale.set(r, hh, r); m.rotation.y = a; const s = mesh(ts, snowM, 0, y + hh * .1, 0, G); s.scale.set(r * .885, hh * .86, r * .885); s.rotation.y = a; s.castShadow = false; } return G; };
   [[-4.55, 1.35, 1.7], [-2.9, -4.1, 1.45], [-.8, -4.75, 1.5], [.3, -4.8, 1.2], [2.3, -4.35, 1.3], [3.8, -3.2, 1.25], [-.95, -1.75, .7], [.98, -1.75, .7], [2.95, .55, .7], [-2.75, .45, .7]].forEach(([x, z, h], i) => { if (i === 1) for (let k = 0; k < 4; k++) rand(); /* a fir stood here: the rest keep their places */ fir(x, z, h, h * .3, h < 1 ? 3 : 4); });
 
+  yield;
   // ---------- The Christmas tree: soft overlapping boughs, like shingles, on a bare trunk ----------
   const TZ = .95, big = new T.Group(); big.position.set(0, 0, TZ); town.add(big);
   const reach = t => .1 + 1.0 * (1 - t) ** .92, tipY = t => .5 + t * 2.12; // how wide the boughs spread, and how high their tips hang
@@ -198,6 +205,7 @@ window.GlobeScene = function (canvas, on) {
     L.forEach(([t, R, a, len, wid, j], i) => { const pitch = .62 + t * .42 + j, q = R - len * Math.cos(pitch) * .95; d.position.set(Math.sin(a) * q, tipY(t) + len * Math.sin(pitch), Math.cos(a) * q); d.rotation.set(pitch, a, j * 2); d.scale.set(wid, len * .55, len); d.updateMatrix(); im.setMatrixAt(i, d.matrix); im.setColorAt(i, c.set(['#2a7253', '#266a4c', '#2e7858', '#286e50'][i % 4])); });
     im.castShadow = im.receiveShadow = true; big.add(im); const top = mesh(new T.ConeGeometry(.12, .5, 16), pine, 0, 2.74, 0, big); }
   const spot = (i, n, pad) => { const t = (i + .5) / n * .93, a = i * 2.39996, q = reach(t) * pad; return [Math.sin(a) * q, tipY(t) + .1, Math.cos(a) * q]; };
+  yield;
   { // Dressed like a storybook tree: thin gold tinsel draped in deep swags, then baubles, stars, bells and bows hung in the gaps
     const own = (s => () => (s = (s * 16807) % 2147483647) / 2147483647)(77), skin = (y, a, out) => { const q = reach(clamp((y - .6) / 2.12, 0, 1)) + out; return [Math.sin(a) * q, y, Math.cos(a) * q]; };
     const put = (geo, mat, list) => { const im = new T.InstancedMesh(geo, mat, list.length), d = new T.Object3D(), c = new T.Color(); d.rotation.order = 'YXZ'; list.forEach((o, i) => { d.position.set(...o.p); d.rotation.set(o.tilt || 0, o.a || 0, o.roll || 0); d.scale.set(...(o.s.length ? o.s : [o.s, o.s, o.s])); d.updateMatrix(); im.setMatrixAt(i, d.matrix); im.setColorAt(i, c.set(o.c)); }); im.castShadow = true; big.add(im); };
@@ -233,6 +241,7 @@ window.GlobeScene = function (canvas, on) {
   const starG = glow('#ffd977', 2.2, .15); starG.position.set(0, 3.1, .1); big.add(starG);
 
 
+  yield;
   // ---------- The snowman, on the right of the square ----------
   const man = new T.Group(); man.position.set(4.35, .03, 1.3); man.rotation.y = -.35; man.scale.setScalar(.41); town.add(man); const tip = { t: 9 };
   { const packed = lam('#d3deef'), coal = lam('#161b28'), carrot = lam('#f57c14', { emissive: '#5a2400' }), wool = lam('#d3202a', { emissive: '#2a0004' }), fluff = lam('#f4f8ff'), sph = new T.SphereGeometry(1, 40, 28), HY = 2.38, HR = .52;
@@ -269,6 +278,7 @@ window.GlobeScene = function (canvas, on) {
     { const L = segs.slice().filter(([a, b]) => Math.abs(b.y - a.y) < .93 * a.distanceTo(b)), w = new T.InstancedMesh(new T.CylinderGeometry(.6, .85, 1, 6), snowM, L.length); L.forEach(([a, b, r], i) => { d.position.copy(a).lerp(b, .5); d.position.y += r * .62; d.quaternion.setFromUnitVectors(up, b.clone().sub(a).normalize()); d.scale.set(r, a.distanceTo(b) * .96, r); d.updateMatrix(); w.setMatrixAt(i, d.matrix); }); town.add(w); }
     town.add(pts(tips.filter(t => Math.hypot(t[0], t[1] - CY, t[2]) < R * .965), .9, '#ffdf9a')); }
 
+  yield;
   // ---------- Lamps, stalls and townspeople ----------
   const lampM = new T.MeshBasicMaterial({ color: '#ffdc86' });
   const wreath = (p, x, y, z, s) => { const m = mesh(new T.TorusGeometry(s, s * .32, 8, 18), pine, x, y, z, p); for (let i = 0; i < 7; i++) blob(p, x + Math.cos(i * .9) * s, y + Math.sin(i * .9) * s, z + s * .3, s * .14, s * .14, s * .14, red); blob(p, x - s * .3, y - s * .95, z + s * .25, s * .34, s * .22, s * .14, red); blob(p, x + s * .3, y - s * .95, z + s * .25, s * .34, s * .22, s * .14, red); return m; };
@@ -307,6 +317,7 @@ window.GlobeScene = function (canvas, on) {
   person(1.42, 3.25, .45, { coat: '#38558a', s: .84, girl: 1, hat: 'beanie', scarf: '#cf4a36', bag: '#9a5d2e', hair: '#4a2a1e', legs: '#e9c3a4' }); person(1.92, 3.05, -.3, { coat: '#8c6a3c', s: 1.14, hair: '#1d1614', tone: '#eab58d' }); person(2.42, 3.12, -.7, { coat: '#b5432f', s: .82, hair: '#5a3422' });
   person(-1.12, -.45, .25, { coat: '#2c3a5c', s: 1.05, hat: 'top', scarf: '#e0a93a' }); person(-.72, -.55, -.1, { coat: '#1f7a74', s: .97, girl: 1, hair: '#7a4326', scarf: '#f3e3c8' }); person(.78, -.55, .1, { coat: '#8a4a2a', s: 1.04, hat: 'cap', hatC: '#5c6b52', tone: '#c98d63' }); person(1.18, -.45, -.25, { coat: '#c23a30', s: .92, girl: 1, hat: 'beanie', hatC: '#2f6d55', hair: '#2a1b18', tone: '#d9a077' });
   const RINGN = people.length;
+  yield;
   // ---------- The dog: a tan and cream pup who sits by the stall, and dances with everyone else ----------
   const dyed = lam('#fff'), dye = (geo, fn) => { const q = geo.attributes.position, C = [], c = new T.Color(); for (let i = 0; i < q.count; i++) { c.set(fn(q.getX(i), q.getY(i), q.getZ(i))); C.push(c.r, c.g, c.b); } geo.setAttribute('color', new T.Float32BufferAttribute(C, 3)); return geo; };
   const dog = (() => { const G = new T.Group(), body = new T.Group(), head = new T.Group(), tail = new T.Group(), ears = [-1, 1].map(() => new T.Group()); G.position.set(-3.22, .02, 3.22); G.scale.setScalar(.52); town.add(G); G.add(body); body.add(head, tail); head.add(...ears); head.position.set(0, .8, .04);
@@ -331,6 +342,7 @@ window.GlobeScene = function (canvas, on) {
     wreath(G, -.45, 1.0, -.31, .09); const v = person(0, 0, 0, x < 0 ? { coat: '#2c3a5c', s: .98, hat: 'top', scarf: '#d8262d', ring: false } : { coat: '#7a2f2a', s: .98, girl: 1, hair: '#6b3a22', hat: 'beanie', hatC: '#e0a93a', scarf: '#f3e3c8', ring: false }); town.remove(v.G); v.G.position.set(.05, .06, -.08); v.face = 0; v.x = .05; v.z = -.08; G.add(v.G); }
   for (const [x, z, r] of [[-4.05, 1.9, 1.1]]) { const G = new T.Group(); G.position.set(x, 0, z); G.rotation.y = r; town.add(G); block(G, wood, 0, .2, 0, .7, .05, .24); block(G, wood, 0, .4, -.12, .7, .16, .04); block(G, snowM, 0, .245, 0, .68, .05, .22); for (const a of [-1, 1]) block(G, dark, a * .28, .1, 0, .04, .2, .2); }
 
+  yield;
   // ---------- Merge still pieces that share a paint, so the whole square is a few dozen draws ----------
   function bake(root, skip = []) { root.updateWorldMatrix(true, true); const inv = root.matrixWorld.clone().invert(), sets = new Map(), old = [];
     const walk = o => { if (skip.includes(o)) return; if (o.isMesh && !o.isInstancedMesh && o.visible && !Array.isArray(o.material) && o.material.isMeshLambertMaterial) { const k = o.material.uuid + o.castShadow + o.receiveShadow; sets.has(k) || sets.set(k, []); sets.get(k).push(o); } o.children.forEach(walk); };
@@ -338,17 +350,18 @@ window.GlobeScene = function (canvas, on) {
       for (const o of list) { const g = (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()).applyMatrix4(inv.clone().multiply(o.matrixWorld)); for (const v of g.attributes.position.array) P.push(v); for (const v of g.attributes.normal.array) N.push(v); for (const v of g.attributes.uv.array) U.push(v); old.push(o); }
       const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); const m = new T.Mesh(g, list[0].material); m.castShadow = list[0].castShadow; m.receiveShadow = list[0].receiveShadow; root.add(m); }
     old.forEach(o => o.parent.remove(o)); }
-  for (const P of Object.values(parts)) { bake(P.cap); bake(P.body, [P.cap, P.bell]); P.bell && bake(P.bell); }
+  for (const P of Object.values(parts)) { bake(P.cap); yield; bake(P.body, [P.cap, P.bell]); P.bell && bake(P.bell); yield; }
   // People: every colour folded into one mesh, so a face costs nothing extra to draw
   const tinted = lam('#fff', { vertexColors: true }); tinted.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += vColor * vec3(.36, .31, .28);'); }; // lamplight on faces and coats
   const fold = (root, skip = []) => { root.updateWorldMatrix(true, true); const inv = root.matrixWorld.clone().invert(), L = [], P = [], N = [], C = []; const walk = o => { if (skip.includes(o)) return; if (o.isMesh) L.push(o); o.children.forEach(walk); }; walk(root);
     for (const o of L) { const g = (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()).applyMatrix4(inv.clone().multiply(o.matrixWorld)), { r, g: gr, b } = o.material.color, own = o.material === dyed && g.attributes.color.array; for (const v of g.attributes.position.array) P.push(v); for (const v of g.attributes.normal.array) N.push(v); if (own) for (const v of own) C.push(v); else for (let i = 0; i < g.attributes.position.count; i++) C.push(r, gr, b); o.parent.remove(o); }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); g.setAttribute('color', new T.Float32BufferAttribute(C, 3)); mesh(g, tinted, 0, 0, 0, root); };
-  for (const p of people) { p.arms.forEach(a => fold(a)); fold(p.G, p.arms); }
+  for (const p of people) { p.arms.forEach(a => fold(a)); fold(p.G, p.arms); yield; }
   dog.ears.forEach(e => fold(e)); fold(dog.tail); fold(dog.head, dog.ears); fold(dog.body, [dog.head, dog.tail]);
-  bake(man, [tip.hat, tip.arm, tip.hit]);
-  bake(town, [...Object.values(parts).map(P => P.G), ...people.map(p => p.G), dog.G, star, man]);
+  yield; bake(man, [tip.hat, tip.arm, tip.hit]);
+  yield; bake(town, [...Object.values(parts).map(P => P.G), ...people.map(p => p.G), dog.G, star, man]);
 
+  yield;
   // ---------- Weather ----------
   const NF = innerWidth < 700 ? 1100 : 1900, fp = new Float32Array(NF * 3), fv = new Float32Array(NF * 3), fs = new Float32Array(NF);
   const drop = (i, any) => { const a = rand() * 6.283, r = Math.sqrt(rand()) * 5.5, top = CY + Math.sqrt(Math.max(0, 33 - r * r)); fp[i * 3] = Math.cos(a) * r; fp[i * 3 + 1] = any ? rand() * top : top; fp[i * 3 + 2] = Math.sin(a) * r; fs[i] = rr(.7, 1.4); };
@@ -372,12 +385,14 @@ window.GlobeScene = function (canvas, on) {
       fp[k] = x; fp[k + 1] = y; fp[k + 2] = z; if (y < .03) { if (s > .25) { fp[k + 1] = .05; fv[k + 1] = rr(1, 4) * s; } else drop(i); } }
     flakes.material.size = .16 + .17 * Math.min(1, storm * 2) + .045 * full; flakes.material.color.setRGB(1, 1 - .05 * full, 1 - .2 * full); fg.attributes.position.needsUpdate = true; }
 
+  yield;
   // ---------- Floating notes and snow puffs ----------
   const noteT = ['♪', '♫'].map(ch => tex(cv(128, 128, g => { g.font = '700 104px Georgia, "Apple Symbols", "Segoe UI Symbol", serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 9; g.lineJoin = 'round'; g.strokeStyle = '#9a5a08'; g.strokeText(ch, 64, 66); g.fillStyle = '#ffd762'; g.fillText(ch, 64, 66); })));
   const sparkT = tex(cv(64, 64, g => { const d = g.createRadialGradient(32, 32, 0, 32, 32, 30); d.addColorStop(0, 'rgba(255,240,196,.9)'); d.addColorStop(.25, 'rgba(255,214,120,.3)'); d.addColorStop(1, 'rgba(255,200,90,0)'); g.fillStyle = d; g.fillRect(0, 0, 64, 64); g.fillStyle = '#ffe9b0'; g.beginPath(); for (let i = 0; i < 8; i++) { const q = i % 2 ? 4 : 30; g.lineTo(32 + Math.sin(i * .7854) * q, 32 - Math.cos(i * .7854) * q); } g.fill(); }));
   const pool = Array.from({ length: 110 }, () => { const s = new T.Sprite(new T.SpriteMaterial({ map: noteT[0], transparent: true, depthWrite: false })); s.visible = false; s.life = 0; town.add(s); return s; }); let pi = 0;
   const spawn = (kind, pos, o) => { const s = pool[pi++ % pool.length]; s.material.map = kind === 'puff' ? flakeT : kind === 'spark' ? sparkT : noteT[rand() * 2 | 0]; s.material.color.set(o.color || '#fff'); s.position.copy(pos); Object.assign(s, { kind, life: o.life, max: o.life, sz: o.size, vx: o.vx, vy: o.vy, vz: o.vz, ph: rand() * 6 }); s.visible = true; };
 
+  yield;
   // ---------- What each part does when it plays a note ----------
   const v3 = new T.Vector3();
   // A house waking up: a breath of gold dust and a few notes. The finale: gold all around the glass.
@@ -392,6 +407,7 @@ window.GlobeScene = function (canvas, on) {
     bells(P, n) { P.bv += (P.ba >= 0 ? -1 : 1) * 4.2 * n[3]; }
   };
 
+  yield;
   // ---------- Camera and touch ----------
   let ratio = Math.min(devicePixelRatio, 2), pace = .016, yaw = 0, vy = 0, pitch = .2, zoom = 0, zoomT = 0, wob = 0, full = 0, dance = 0, frame = 0, inset = { top: 70, bottom: 150 }, W = 1, H = 1;
   const ray = new T.Raycaster(), m2 = new T.Vector2(), hits = [...Object.values(parts).map(p => p.hit), tip.hit], ptr = new Map(); let moved = 0, pinch = 0, hover = null, flips = [], lastDir = 0;
@@ -441,9 +457,13 @@ window.GlobeScene = function (canvas, on) {
     if (frame++ % 3 === 0) gl.shadowMap.needsUpdate = true; gl.render(scene, cam);
   }
   // Portraits of the very same fir, under the same moon, for the hills outside the glass
-  const firs = [0, 1, 2].map(i => { const w = 370, h = 550, sc = new T.Scene(), G = fir(0, 0, 1, .3, 4, sc), l = moon.clone(), up = .2; G.rotation.y = i * 1.9; sc.add(hemi.clone(), l, l.target);
-    const c = new T.OrthographicCamera(-.37, .37, 1.04, -.06, .1, 20); c.position.set(0, Math.sin(up) * 8, Math.cos(up) * 8); c.lookAt(0, 0, 0); gl.setPixelRatio(1); gl.setSize(w, h, false); gl.shadowMap.needsUpdate = true; gl.render(sc, c); const out = cv(w, h, g => g.drawImage(canvas, 0, 0)); l.shadow.map?.dispose(); return out; });
+  const firs = []; for (const i of [0, 1, 2]) { yield; const w = 370, h = 550, sc = new T.Scene(), G = fir(0, 0, 1, .3, 4, sc), l = moon.clone(), up = .2; G.rotation.y = i * 1.9; sc.add(hemi.clone(), l, l.target);
+    const c = new T.OrthographicCamera(-.37, .37, 1.04, -.06, .1, 20); c.position.set(0, Math.sin(up) * 8, Math.cos(up) * 8); c.lookAt(0, 0, 0); gl.setPixelRatio(1); gl.setSize(w, h, false); gl.shadowMap.needsUpdate = true; gl.render(sc, c); const out = cv(w, h, g => g.drawImage(canvas, 0, 0)); l.shadow.map?.dispose(); firs.push(out); }
   resize();
+  // Hand the paint and the shaders to the graphics chip a little at a time, so the first picture does not hold everything up
+  const paints = new Set(); scene.traverse(o => { for (const m of [o.material || []].flat()) for (const k of ['map', 'emissiveMap', 'alphaMap']) if (m[k]) paints.add(m[k]); });
+  for (const t of paints) { gl.initTexture(t); yield; }
+  yield gl.compileAsync(scene, cam);
   return { firs, get near() { return zoom; },
     foot() { let a = 0, y = 0, lo = -1e9; for (let i = 0; i < 48; i++) { const q = i / 48 * 6.28319; v3.set(Math.sin(q) * 5.97, -2.7, Math.cos(q) * 5.97).project(cam); const px = (v3.x + 1) / 2 * W - W / 2, py = (1 - v3.y) / 2 * H; if (px > a) { a = px; y = py; } lo = Math.max(lo, py); } return { x: W / 2, y, a, b: lo - y }; }, // the stand's outline on the page
     view() { const ht = Math.max(160, H - inset.top - inset.bottom), tan = Math.tan(cam.fov * Math.PI / 360), far = Math.max(6.5 / tan * H / ht, 6.35 / tan / cam.aspect), u = H / 2 / tan / far; return { x: W / 2, y: H / 2 - (inset.bottom - inset.top) / 2 + u * .1, R: R * u * 1.02 }; }, parts, gl, resize, step, inset, get hover() { return hover; },

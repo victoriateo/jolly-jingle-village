@@ -95,10 +95,14 @@
       q.top = high; q.bottom = h - low; for (let i = 0; i < 10; i++) { S.resize(); const v = S.view(), over = v.y - v.R - high; q.top -= over * .7; q.bottom += S.base() - low; if (h - q.top - q.bottom > h * 1.6) break; }
       S.resize(); let v = S.view(), up = S.base() - low + Math.max(0, v.y - v.R - (S.base() - low) - high) * .5; q.top -= up; q.bottom += up; S.resize(); v = S.view(); // spare height is shared above and below
       root.style.setProperty('--base', S.base() + gap + 'px'); lane = Math.max(lane, v.y - v.R * .93); } paint(); };
-  // Building the globe holds up the page for a moment, so let the opening words appear first.
+  // Let the opening words appear first, then start building.
   let scene = +root.dataset.scene, up = false, drawn = 0;
-  const raise = () => { try { S = GlobeScene($('globe'), { house: p => press(p), shake, sky: (x, y) => hoho(x, y) }); } catch (e) { console.warn(e); $('globe').remove(); } up = true; fit(); addEventListener('resize', () => { fit(); plinth(); }); document.fonts?.ready.then(fit); };
-  const curtain = () => root.dataset.from ? setTimeout(raise, Math.max(60, +root.dataset.from + 1050 - performance.now())) : setTimeout(curtain, 40); curtain();
+  // The builder works in slices of a few milliseconds and hands the page back in between, so taps are never kept waiting.
+  const nap = ms => new Promise(r => setTimeout(r, ms));
+  const raise = async () => { try { const job = GlobeScene($('globe'), { house: p => press(p), shake, sky: (x, y) => hoho(x, y) }); let step;
+      do { const from = performance.now(); do step = job.next(); while (!step.done && !step.value && performance.now() - from < 8); await (step.value && !step.done ? Promise.race([step.value, nap(4000)]) : nap(0)); } while (!step.done); S = step.value;
+    } catch (e) { console.warn(e); $('globe').remove(); } up = true; fit(); addEventListener('resize', () => { fit(); plinth(); }); document.fonts?.ready.then(fit); };
+  const curtain = () => root.dataset.from ? setTimeout(raise, Math.max(60, +root.dataset.from + 250 - performance.now())) : setTimeout(curtain, 40); curtain();
   const plinth = () => { if (S) { const f = S.foot(); if (f.y > 0) root.style.setProperty('--foot', f.y + f.b * .5 + 'px'); } }; // the stand stays put while the view draws nearer
 
   // ---------- Audio ----------
@@ -109,7 +113,11 @@
   // If a worker is not allowed here, tune up on the page itself, one part at a time.
   const here = () => { const n = [...opening, ...order].find(n => !buf[n]); if (n) { got(n, M.cook(n)); setTimeout(here, 30); } };
   // Two workers side by side: one tunes the band, the other winds the music box.
-  try { for (const jobs of [opening, order]) if (jobs.length) { const worker = new Worker('music.js'); worker.onmessage = e => got(e.data.name, e.data.d); worker.onerror = here; worker.postMessage(jobs); } } catch { here(); }
+  const cook = names => { try { for (const jobs of [names.filter(n => opening.includes(n)), names.filter(n => !opening.includes(n))]) if (jobs.length) { const worker = new Worker('music.js'); worker.onmessage = e => got(e.data.name, e.data.d); worker.onerror = here; worker.postMessage(jobs); } } catch { here(); } };
+  // Normally every part arrives as a finished recording; whatever cannot be fetched is played in live by the workers instead.
+  const fetchPart = async name => { const r = await fetch(`music/${name}.mp3`); if (!r.ok) throw r.status; const raw = await r.arrayBuffer(), b = await new (window.OfflineAudioContext || webkitOfflineAudioContext)(1, 1, M.SR).decodeAudioData(raw), n = M.size(name), k = pair(name), d = new Float32Array(n * k);
+    if (b.length < M.PAD + n) throw 'short'; for (let c = 0; c < k; c++) d.set(b.getChannelData(c).subarray(M.PAD, M.PAD + n), c * n); got(name, d); };
+  (async () => { const lost = [], get = names => Promise.all(names.map(n => fetchPart(n).catch(() => lost.push(n)))); await get(['overture', 'piano']); if (lost.length < 2) await get(['shimmer', ...order.slice(1)]); else lost.push('shimmer', ...order.slice(1)); if (lost.length) cook([...opening, ...order].filter(n => lost.includes(n))); })();
   const load = n => { const b = buf[n], k = pair(n); if (b instanceof Float32Array) buf[n] = pour(ac.createBuffer(k, b.length / k, M.SR), b); };
   function wake() { if (ac) { if (ac.state !== 'running') ac.resume(); return; }
     ac = window.airwaves || new (window.AudioContext || webkitAudioContext)(); master = ac.createGain(); lim = ac.createDynamicsCompressor(); lim.threshold.value = -9; lim.ratio.value = 5; lim.attack.value = .004; lim.release.value = .2;
@@ -127,7 +135,8 @@
     out.gain.setValueAtTime(0, now); out.gain.linearRampToValueAtTime(.95, now + 3); src.start(now + .03); lull = { out, mix, src }; }
   function shimmer() { if (!lull || !(buf.shimmer instanceof AudioBuffer)) return; const s = ac.createBufferSource(); s.buffer = buf.shimmer; s.connect(lull.mix); s.start(); }
   function hushPrelude() { act = 2; if (!lull) return; const g = lull.out.gain, now = ac.currentTime, v = g.value; g.cancelScheduledValues(now); g.setValueAtTime(v, now); g.linearRampToValueAtTime(0, now + 1); lull.src.stop(now + 1.1); const { out } = lull; setTimeout(() => out.disconnect(), 1300); lull = null; }
-  document.addEventListener('visibilitychange', () => { if (act === 1 && ac) document.hidden ? ac.suspend() : ac.resume(); });
+  // A phone stops the music when the page is put away; a computer lets the concert play on in another tab.
+  document.addEventListener('visibilitychange', () => { if (ac && (act === 1 || !mouse.matches)) document.hidden ? ac.suspend() : ac.resume(); });
   addEventListener('pointerdown', () => { if (ac && ac.state !== 'running') ac.resume(); }, { passive: true });
   const nextBeat = () => t0 + Math.ceil((ac.currentTime + .03 - t0) / M.SPB) * M.SPB;
   function source(b) { b.src = ac.createBufferSource(); b.src.buffer = buf[b.p]; b.src.loop = true; b.src.connect(b.gain); const now = ac.currentTime + .02; if (t0 >= now) b.src.start(t0); else b.src.start(now, (now - t0) % (M.N / M.SR)); }
@@ -214,8 +223,8 @@
 
   // ---------- The opening: a story in four scenes ----------
   // 1 somewhere inside a snow globe · 2 a concert awaits · 3 the invitation · 4 the concert
-  let since = 0, quiet = 0, eager = !!root.dataset.hurry; const ready = () => up && drawn > 3 && tuned >= 6;
-  function show(n) { scene = n; since = performance.now(); root.dataset.scene = n; if (n >= 3) { try { localStorage.setItem('jolly-jingle-story', 'told'); } catch {} quiet = since; tell(); } if (n === 4) born = since / 1000 + (told ? 3 : 18); } // on a first visit Santa saves his entrance for the finale, unless it is long in coming
+  let since = 0, quiet = 0, eager = !!root.dataset.hurry; const ready = () => up && drawn > 3;
+  function show(n) { if (n === 3 && scene === 1) { const o = +getComputedStyle($('once')).opacity; if (o > .02) $('once').animate([{ opacity: o }, { opacity: 0 }], 400); } scene = n; since = performance.now(); root.dataset.scene = n; if (n >= 3) { try { localStorage.setItem('jolly-jingle-story', 'told'); } catch {} quiet = since; tell(); } if (n === 4) born = since / 1000 + (told ? 3 : 18); } // on a first visit Santa saves his entrance for the finale, unless it is long in coming
   const told = root.classList.contains('told');
   const opened = () => +root.dataset.open || 0;
   function unwrap() { if (!opened() || act) return; act = 1; wake(); prelude(); } addEventListener('unwrap', unwrap); unwrap();
@@ -227,7 +236,7 @@
   function begin() { hushPrelude(); root.classList.remove('beckon'); S?.invite(0); show(4); if (Shape() === 'tall' || still.matches) return root.classList.remove('centre'); root.classList.add('turning'); setTimeout(() => root.classList.remove('centre', 'turning'), 260); }
   function direct(now) { if (up) drawn++; if (drawn < 4) return; if (drawn === 4) plinth();
     if (scene === 1) { if (opened() && !root.dataset.hurry && now - opened() > 3500) { show(2); shimmer(); } }
-    else if (scene === 2) { if (now - since > 2700 && (tuned >= 6 || now - since > 12000)) show(3); }
+    else if (scene === 2) { if (now - since > 2700 && (buf.piano || now - since > 6000)) show(3); }
     else if (scene === 3) { const g = still.matches ? .8 : Math.min(1, Math.max(0, (now - since - 1300) / 700)) * (.5 - .5 * Math.cos((now - since - 1300) / 1000 * 2.7)); S?.invite(g); if (S) { const b = $('globe').getBoundingClientRect(), q = b.width / innerWidth, [x, y] = S.spot('piano'); $('hand').style.transform = `translate(${b.left + x * q}px,${b.top + y * q}px)`; } if (now - quiet > 4000) root.classList.add('beckon'); }
     if (scene < 3 && ready()) { root.classList.add('ready'); if (eager && now - opened() > 650) show(3); } }
   // The finale: Santa, and gold dust all around the glass
